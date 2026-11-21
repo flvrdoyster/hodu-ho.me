@@ -15,6 +15,7 @@
 | `favicon.svg`, `favicon.png` | 16×16 도트. 조명 받는 은색 혼다 H(위가 넓은 테두리와 H가 위아래로 이어짐). 검정(`#0a0c0e`) 바탕을 16×16 전체에 깐다. png는 32×32 |
 | `manifest.webmanifest`, `icon-180.png`, `icon-192.png`, `icon-512.png` | 홈 화면 앱(PWA) 설정과 아이콘. 아이콘은 파비콘 16×16 도트를 정수배(180·192는 한 칸 9px, 512는 24px)로 키워 검정 여백 가운데 둔 것 |
 | `fonts/` | 도깨비DNR 고딕 woff2와 `OFL.txt` |
+| `STYLE-GUIDE.md` | 디자인 기준 문서 |
 
 `index.html`에서 `data.js` → `config.js` → `logic.js` → `script.js` → `car.js` 순서로 불러온다. 외부 의존성은 Pretendard 웹폰트(jsDelivr, wedding과 같은 v1.3.9)와 요약 탭의 날씨 예보(Open-Meteo, 키 없음)다. 예보는 `settings.area` 좌표로 7일치를 받아 `localStorage`의 `civic:wx`에 3시간 캐시한다. 못 받으면 날씨 줄만 비고 나머지 알림은 그대로 뜬다.
 
