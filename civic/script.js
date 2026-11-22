@@ -10,7 +10,7 @@
   const WANT_QUICK = /[?&]quick(=|&|$)/.test(location.search);
   let EDIT = false;
   const WRITE = new Set(['editKm', 'cancelKm', 'saveKm', 'new', 'edit', 'save', 'cancel', 'del', 'replaced', 'issueDone',
-    'backup', 'restore', 'csvExport', 'csvImport', 'csvApply', 'csvClear', 'saveVehicle', 'logout', 'retry', 'seed', 'copyVin',
+    'saveVehicle', 'logout', 'retry', 'seed', 'copyVin',
     'quick', 'quickManual', 'quickEdit', 'quickRetry', 'quickSave', 'quickClose']);
   const ed = html => EDIT ? html : '';
   const COLS = ['records', 'parts', 'inspections', 'issues', 'policies', 'fuel'];
@@ -39,7 +39,7 @@
 
   const cache = API ? readCache() : null;
   let D = normalize(API ? (cache && cache.data) : window.CIVIC_DATA);
-  const S = { tab: 'home', filter: 'all', shopf: 'all', q: '', editing: null, kmEdit: false, incIns: false, pending: null, pick: null, msg: '',
+  const S = { tab: 'home', filter: 'all', shopf: 'all', q: '', editing: null, kmEdit: false, incIns: false, msg: '',
     loading: !!API && !cache, fatal: '', login: false, busy: false, seedable: false };
   const SYNC = { rev: '', snap: {}, token: store.get(TOKEN_KEY) || '', status: '', sheetUrl: '', ready: false, blocked: false };
 
@@ -88,12 +88,12 @@
     } else if (r.error === 'conflict') { SYNC.blocked = true; SYNC.status = 'conflict'; }
     else if (r.error === 'auth') { SYNC.blocked = true; SYNC.status = 'auth'; store.del(TOKEN_KEY); }
     else SYNC.status = 'error';
-    toast(SYNC.status === 'saved' ? '시트에 저장됨' : SYNC_TEXT[SYNC.status] + (SYNC.status === 'error' ? ' · 위에서 다시 시도하세요' : ''));
+    toast(SYNC_TEXT[SYNC.status]);
     renderBar();
   }
   function saveData() {
     if (!EDIT) return false;
-    if (!SYNC.ready || SYNC.blocked) { toast('지금은 저장할 수 없어요. 위의 상태를 확인하세요.'); return false; }
+    if (!SYNC.ready || SYNC.blocked) { toast('지금은 저장할 수 없어요'); return false; }
     queue = queue.then(flush);
     return true;
   }
@@ -119,7 +119,7 @@
   }
   const byDateDesc = (a, b) => (b.date || '').localeCompare(a.date || '');
 
-  const STAT = { ok: ['●', '정상'], soon: ['▲', '임박'], over: ['■', '교체 필요'], none: ['–', '기록 없음'] };
+  const STAT = { ok: ['●', '정상'], soon: ['▲', '곧 교체'], over: ['■', '교체 필요'], none: ['–', '기록 없음'] };
   const pill = s => `<span class="pill ${s}"><i aria-hidden="true">${STAT[s][0]}</i>${STAT[s][1]}</span>`;
   const KIND = { repair: '정비', insurance: '보험', estimate: '견적' };
   function kindPill(k) {
@@ -177,7 +177,7 @@
     $('#tabs').innerHTML = tabList().map(t => `<button class="tab" role="tab" aria-selected="${S.tab === t[0]}" data-act="tab" data-v="${t[0]}">${t[1]}</button>`).join('');
   }
 
-  const SYNC_TEXT = { saving: '시트에 저장하는 중…', saved: '시트에 저장됨', error: '저장하지 못했어요', conflict: '시트가 다른 곳에서 먼저 바뀌어 저장하지 않았어요', auth: '로그인이 풀렸어요' };
+  const SYNC_TEXT = { saving: '시트에 저장하는 중…', saved: '시트에 저장했어요', error: '저장하지 못했어요', conflict: '시트가 다른 곳에서 먼저 바뀌어 저장하지 않았어요', auth: '로그인이 풀렸어요' };
   function renderBar() {
     let el = $('#editbar');
     if (!EDIT) { if (el) el.remove(); return; }
@@ -193,12 +193,12 @@
   }
   function loginHTML() {
     return `<section class="panel login"><h3>편집 모드</h3>
-      <p class="hint">${esc(S.msg) || '비밀번호를 입력하면 이 기기에서 편집할 수 있어요. 한 번 로그인하면 이 기기를 기억해요.'}</p>
+      <p class="hint">${esc(S.msg) || '이 기기에서 한 번 로그인하면 계속 편집할 수 있어요.'}</p>
       <form id="loginForm"><label class="f mt">비밀번호<input id="pw" type="password" autocomplete="current-password" ${S.busy ? 'disabled' : ''}></label>
       <div class="actions mt"><button class="btn primary" type="submit" ${S.busy ? 'disabled' : ''}>로그인</button><button class="btn" type="button" data-act="cancelLogin">보기 모드로</button></div></form></section>`;
   }
   function seedHTML() {
-    return `<section class="panel mb-sec"><h3>시트가 비어 있어요</h3><p class="hint">지금 보이는 데이터는 코드에 들어 있던 원본이에요. 시트로 올리면 이때부터 시트가 원본이 돼요.</p>
+    return `<section class="panel mb-sec"><h3>시트가 비어 있어요</h3><p class="hint">지금 보이는 데이터를 시트에 올려요.</p>
       <div class="actions mt"><button class="btn primary" data-act="seed">시트에 채우기</button></div></section>`;
   }
 
@@ -221,7 +221,7 @@
     const a = [];
     if (c.kmLeft != null) a.push(c.kmLeft >= 0 ? `<span class="num">${fmt(c.kmLeft)}km</span> 남음` : `<span class="num">${fmt(-c.kmLeft)}km</span> 초과`);
     if (c.daysLeft != null) a.push(c.daysLeft >= 0 ? `<span class="num">${c.due}</span> 까지 (D-${c.daysLeft})` : `기한 <span class="num">${c.due}</span> 지남 (D+${-c.daysLeft})`);
-    return a.join(' · ') || (p.intervalKm > 0 || p.intervalMonths > 0 ? '마지막 교체 기록 없음' : '주기 미설정');
+    return a.join(' · ') || (p.intervalKm > 0 || p.intervalMonths > 0 ? '마지막 교체 기록 없음' : '주기 없음');
   }
   function partRowShort(x) {
     const p = x.p, c = x.c;
@@ -303,7 +303,7 @@
     const dates = repairs.map(r => r.date).sort();
     const cost = `<button class="big num total" data-act="total" data-exact="${won(total)}" data-round="${round}" aria-label="누적 정비비. 누르면 실제 금액과 어림값을 바꿔 보여요">${round}</button>
       <div class="meta">자비 정비 ${repairs.length}건${dates.length ? ` · <span class="num">${dates[0].slice(0, 4)}~${dates[dates.length - 1].slice(0, 4)}</span>` : ''}</div>`;
-    const parts = `<div class="big num">${attn.length ? attn.length + '개' : '없음'}</div><div class="meta">교체 필요 ${cnt('over')} · 임박 ${cnt('soon')}</div><div class="meta muted">기록 없음 ${cnt('none')} · 정상 ${cnt('ok')}</div>`;
+    const parts = `<div class="big num">${attn.length ? attn.length + '개' : '없음'}</div><div class="meta">교체 필요 ${cnt('over')} · 곧 교체 ${cnt('soon')}</div><div class="meta muted">기록 없음 ${cnt('none')} · 정상 ${cnt('ok')}</div>`;
 
     const leak = issues.some(i => /누유/.test(i.text));
     const tips = L.careTips({
@@ -329,8 +329,8 @@
         ${weatherHTML()}
         ${tips.map(tipRow).join('')}
       </section>
-      <section><h2 class="sec">지금 챙길 소모품 ${more('parts')}</h2>
-        ${attn.length ? attn.map(partRowShort).join('') : `<div class="empty"><b>임박한 항목이 없어요</b>${D.parts.length ? '모든 항목이 주기 안에 있어요.' : '등록된 교체 항목이 없어요.'}</div>`}
+      <section><h2 class="sec">교체할 소모품 ${more('parts')}</h2>
+        ${attn.length ? attn.map(partRowShort).join('') : `<div class="empty"><b>교체할 소모품이 없어요</b>${D.parts.length ? '모든 항목이 주기 안에 있어요.' : '등록된 소모품이 없어요.'}</div>`}
       </section>
     </div>
     <div class="stack">
@@ -347,7 +347,7 @@
   function partsHTML() {
     const km = curKm(), t = today();
     const list = D.parts.map(p => ({ p, c: calcPart(p, km, t) })).sort((a, b) => b.c.ratio - a.c.ratio);
-    return `<div class="bar-row"><p class="hint">주기는 웹에서 찾은 참고값이에요. 공식 취급설명서 확인 전이에요.${ed(' 항목마다 수정할 수 있어요.')} 기준은 주행거리 <span class="num">${fmt(km)}km</span>.</p>${ed('<button class="btn primary" data-act="new" data-type="part">항목 추가</button>')}</div>
+    return `<div class="bar-row"><p class="hint">참고 주기예요 · 기준 <span class="num">${fmt(km)}km</span></p>${ed('<button class="btn primary" data-act="new" data-type="part">추가</button>')}</div>
   ${list.length ? list.map(x => {
       const p = x.p, c = x.c, w = Math.min(100, Math.max(0, c.ratio * 100));
       return `<div class="part ${c.status}"><div class="part-h"><div><strong>${esc(p.name)}</strong> ${pill(c.status)}</div>
@@ -355,7 +355,7 @@
       <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(w)}" aria-label="${esc(p.name)} 사용량"><b style="width:${w}%"></b></div>
       <div class="facts"><span>${remainText(p, c)}</span><span>마지막 교체 <span class="num">${esc(p.lastDate || '-')}</span> · <span class="num">${p.lastKm != null && p.lastKm !== '' ? fmt(p.lastKm) + 'km' : '-'}</span></span><span>주기 ${p.intervalKm > 0 ? `<span class="num">${fmt(p.intervalKm)}km</span>` : ''}${p.intervalKm > 0 && p.intervalMonths > 0 ? ' / ' : ''}${p.intervalMonths > 0 ? `<span class="num">${p.intervalMonths}개월</span>` : ''}</span></div>
       ${p.note ? `<div class="hint">${esc(p.note)}</div>` : ''}</div>`;
-    }).join('') : `<div class="empty"><b>등록된 교체 항목이 없어요</b>${ed('항목 추가로 엔진오일, 미션오일 같은 소모품을 등록하세요.')}</div>`}`;
+    }).join('') : `<div class="empty"><b>등록된 소모품이 없어요</b></div>`}`;
   }
 
   function logListHTML() {
@@ -369,7 +369,7 @@
       }
       return true;
     }).sort(byDateDesc);
-    if (!list.length) return `<div class="empty"><b>${D.records.length ? '조건에 맞는 기록이 없어요' : '아직 정비 기록이 없어요'}</b>${D.records.length ? '필터나 검색어를 바꿔 보세요.' : ed('정비 추가로 첫 기록을 남기세요.')}</div>`;
+    if (!list.length) return `<div class="empty"><b>${D.records.length ? '조건에 맞는 기록이 없어요' : '아직 정비 기록이 없어요'}</b>${D.records.length ? '필터나 검색어를 바꿔 봐요.' : ed('정비 추가로 첫 기록을 남겨요.')}</div>`;
     return list.map(r => `<details class="rec ${r.kind === 'estimate' ? 'est' : ''}"><summary><div class="main"><div class="ttl">${esc(r.title)}</div>
       <div class="meta"><span class="date">${esc(r.date)}</span> · ${esc(r.shop)} · <span class="num">${fmt(r.km)}km</span></div></div>
       <div class="end">${kindPill(r.kind)} ${shopPill(r.shopType)}<div class="num">${won(r.amount)}</div></div></summary>
@@ -384,9 +384,9 @@
   <div class="chips" role="group" aria-label="구분">${chip('filter', 'all', '전체', S.filter)}${chip('filter', 'repair', '정비', S.filter)}${chip('filter', 'insurance', '보험', S.filter)}${chip('filter', 'estimate', '견적', S.filter)}</div>
   <div class="chips" role="group" aria-label="정비소 유형">${chip('shopf', 'all', '모든 정비소', S.shopf)}${chip('shopf', 'honda', '혼다 공식', S.shopf)}${chip('shopf', 'general', '일반', S.shopf)}</div>
   <div id="loglist">${logListHTML()}</div>
-  <section class="mt-sec"><h2 class="sec">종합검사 ${ed('<button class="btn ghost" data-act="new" data-type="insp">검사 추가</button>')}</h2>
+  <section class="mt-sec"><h2 class="sec">종합검사 ${ed('<button class="btn ghost" data-act="new" data-type="insp">추가</button>')}</h2>
   ${insp.length ? insp.map(i => `<div class="row"><div class="main"><div class="ttl">${esc(i.result || '')} <span class="date">${esc(i.date)}</span></div><div class="meta"><span class="num">${fmt(i.km)}km</span> · 다음 검사일 <span class="num">${esc(i.nextDate || '-')}</span>${i.note ? '<br>' + esc(i.note) : ''}</div></div>${ed(`<div class="end"><button class="btn ghost" data-act="edit" data-type="insp" data-id="${esc(i.id)}">수정</button></div>`)}</div>`).join('') : '<p class="hint">검사 기록이 없어요.</p>'}</section>
-  <section class="mt-sec"><h2 class="sec">자동차보험 ${ed('<button class="btn ghost" data-act="new" data-type="policy">가입 추가</button>')}</h2>
+  <section class="mt-sec"><h2 class="sec">자동차보험 ${ed('<button class="btn ghost" data-act="new" data-type="policy">추가</button>')}</h2>
   ${pols.length ? pols.map(p => `<div class="row"><div class="main"><div class="ttl">${esc(p.insurer)} <span class="date">${esc(p.start || '')} ~ ${esc(p.end || '')}</span></div><div class="meta">${p.premium ? `보험료 <span class="num">${won(p.premium)}</span>${p.payMethod ? ' · ' + esc(p.payMethod) : ''}<br>` : ''}${(p.coverage || []).map(esc).join(' · ')}${p.note ? '<br>' + esc(p.note) : ''}</div></div>${ed(`<div class="end"><button class="btn ghost" data-act="edit" data-type="policy" data-id="${esc(p.id)}">수정</button></div>`)}</div>`).join('') : '<p class="hint">가입 기록이 없어요.</p>'}</section>`;
   }
 
@@ -540,11 +540,11 @@
     CH = fc ? [{ id: 'c3', c: fc }] : [];
     const tile = (label, big, meta) => `<section class="panel tile"><h2 class="sec">${label}</h2><div class="big num">${big}</div><div class="meta muted">${meta}</div></section>`;
     const add = ed('<button class="btn primary" data-act="quick">주유 추가</button>');
-    if (!list.length) return `<div class="bar-row"><p class="hint">주유할 때마다 기록하면 연비와 주유비가 계산돼요.</p>${add}</div><div class="empty"><b>아직 주유 기록이 없어요</b>${ed('주유 추가로 첫 기록을 남기세요. 주행거리까지 적어 두면 기록이 쌓이면서 연비가 나와요.')}</div>`;
-    return `<div class="bar-row"><p class="hint">연비는 주유 사이에 달린 거리를 그 사이 넣은 기름 양으로 나눈 추정값이에요. 가득 주유가 아니면 탱크에 남은 양을 알 수 없어서, 거리가 짧을수록 오차가 크고 기록이 쌓일수록 정확해져요.</p>${add}</div>
+    if (!list.length) return `<div class="bar-row"><p class="hint">주유할 때마다 기록하면 연비와 주유비가 계산돼요.</p>${add}</div><div class="empty"><b>아직 주유 기록이 없어요</b>${ed('주유 추가로 첫 기록을 남겨요.')}</div>`;
+    return `<div class="bar-row"><p class="hint">가득 주유가 아니라서 추정값이에요. 기록이 쌓일수록 정확해져요.</p>${add}</div>
     <div class="kpis">
       ${tile('평균 연비', fs.avg == null ? '-' : kmpl(fs.avg) + '<small>km/L</small>', fs.avg == null ? `주행거리가 ${fmt(L.FUEL_MIN)}km 넘게 쌓이면 나와요` : `기록 전체 ${fmt(fs.dist)}km 기준`)}
-      ${tile('최근 연비', fs.recent == null ? '-' : kmpl(fs.recent) + '<small>km/L</small>', fs.recent == null ? `약 ${fmt(L.FUEL_WIN)}km 이상 구간이 필요해요` : `최근 ${fmt(fs.recentDist)}km 기준`)}
+      ${tile('최근 연비', fs.recent == null ? '-' : kmpl(fs.recent) + '<small>km/L</small>', fs.recent == null ? `주행거리가 ${fmt(L.FUEL_WIN)}km 넘게 쌓이면 나와요` : `최근 ${fmt(fs.recentDist)}km 기준`)}
       ${tile(yr + '년 주유비', won(yearSum), `${D.fuel.filter(f => (f.date || '').slice(0, 4) === yr).length}회`)}
       ${tile('L당 평균', fs.avgPrice == null ? '-' : fmt(Math.round(fs.avgPrice)) + '<small>원</small>', '금액 입력한 기록 기준')}
     </div>
@@ -559,17 +559,10 @@
   }
 
   function dataHTML() {
-    const s = D.settings, p = S.pending;
-    return `<p class="notice">고친 내용은 구글 시트에 저장돼요. 이 기기는 로그인한 기기라서 편집할 수 있고, 로그아웃하면 편집 권한이 사라져요.</p>
-  <div class="grid"><div class="stack">
-   <section class="panel"><h3>백업</h3><p class="hint">정비 이력, 교체 주기, 종합검사, 자동차보험, 주유 기록, 이슈, 설정 전체를 JSON 파일로 저장하거나 복원해요. 복원하면 지금 데이터가 모두 바뀌어요.</p>
-     <div class="actions mt"><button class="btn primary" data-act="backup">백업 받기</button><button class="btn" data-act="restore">백업 불러오기</button></div></section>
-   <section class="panel"><h3>구글 시트</h3><p class="hint">시트에서 직접 고쳐도 돼요. 이 페이지는 열 때 시트를 읽어 오고, 열어 둔 사이에 시트가 바뀌었으면 저장할 때 알려 줘요.</p>
+    const s = D.settings;
+    return `<div class="grid"><div class="stack">
+   <section class="panel"><h3>구글 시트</h3><p class="hint">시트에서 직접 고쳐도 돼요.</p>
      ${SYNC.sheetUrl ? `<div class="actions mt"><a class="btn" href="${esc(SYNC.sheetUrl)}" target="_blank" rel="noopener">시트 열기</a></div>` : ''}</section>
-   <section class="panel"><h3>CSV</h3><p class="hint">정비 이력을 CSV로 내보내거나, 고친 CSV를 불러와 같은 id의 기록을 덮어써요. 교체 주기와 검사 기록은 포함되지 않아요.</p>
-     <div class="actions mt"><button class="btn primary" data-act="csvExport" ${D.records.length ? '' : 'disabled'}>CSV 내보내기</button><button class="btn" data-act="csvImport">CSV 불러오기</button></div>
-     ${p ? `<div class="out"><b>${p.length}건</b>을 읽었어요.<div class="actions mt"><button class="btn primary" data-act="csvApply" ${p.length ? '' : 'disabled'}>병합 적용</button><button class="btn" data-act="csvClear">취소</button></div></div>` : ''}
-     <div class="out">${esc(S.msg)}</div></section>
   </div><div class="stack">
    <section class="panel"><h3>차량 정보</h3><div class="formgrid mt">
      <label class="f wide">차량 번호<input id="s_plate" type="text" value="${esc(s.plate)}"></label>
@@ -579,18 +572,17 @@
      <label class="f">위도<input id="s_lat" type="number" step="any" value="${esc((s.area || {}).lat)}"></label>
      <label class="f">경도<input id="s_lon" type="number" step="any" value="${esc((s.area || {}).lon)}"></label></div>
      <div class="actions mt"><button class="btn primary" data-act="saveVehicle">저장</button></div></section>
-   <section><h2 class="sec">CSV 열 구성</h2><p class="hint loose">${L.REC_COLS.map(c => L.COL_KO[c]).join(' · ')}<br>내역은 「 | 」로 구분해요. 구분 값은 repair, insurance, estimate, 정비소유형 값은 honda, general이에요.</p></section>
   </div></div>`;
   }
 
   const FORMS = {
-    record: { col: 'records', title: '정비 기록', fields: [
+    record: { col: 'records', title: '정비', fields: [
       { k: 'date', l: '날짜', t: 'date', req: 1 }, { k: 'km', l: '주행거리(km)', t: 'num' }, { k: 'shop', l: '정비소', t: 'text', req: 1 },
       { k: 'shopType', l: '정비소 유형', t: 'sel', o: [['honda', '혼다 공식'], ['general', '일반']] },
       { k: 'kind', l: '구분', t: 'sel', o: [['repair', '정비 (자비)'], ['insurance', '보험 수리'], ['estimate', '견적']] },
       { k: 'amount', l: '금액(원, VAT 포함)', t: 'num' }, { k: 'title', l: '제목', t: 'text', req: 1, w: 1 },
       { k: 'items', l: '내역 (줄바꿈으로 구분)', t: 'lines', w: 1 }, { k: 'note', l: '메모', t: 'area', w: 1 }] },
-    part: { col: 'parts', title: '교체 항목', fields: [
+    part: { col: 'parts', title: '소모품', fields: [
       { k: 'name', l: '항목명', t: 'text', req: 1, w: 1 }, { k: 'intervalKm', l: '교체 주기(km)', t: 'num' }, { k: 'intervalMonths', l: '교체 주기(개월)', t: 'num' },
       { k: 'lastDate', l: '마지막 교체일', t: 'date' }, { k: 'lastKm', l: '마지막 교체 주행거리(km)', t: 'num' }, { k: 'note', l: '메모', t: 'area', w: 1 }] },
     insp: { col: 'inspections', title: '종합검사', fields: [
@@ -602,7 +594,7 @@
       { k: 'coverage', l: '가입담보 (줄바꿈으로 구분)', t: 'lines', w: 1 }, { k: 'terms', l: '특별약관 (줄바꿈으로 구분)', t: 'lines', w: 1 },
       { k: 'mileageStartKm', l: '마일리지 최초 주행거리(km)', t: 'num' }, { k: 'mileageStartDate', l: '최초 주행거리 확인일', t: 'date' },
       { k: 'mileageLimitKm', l: '마일리지 약정 상한(km)', t: 'num' }, { k: 'note', l: '메모', t: 'area', w: 1 }] },
-    fuel: { col: 'fuel', title: '주유 기록', fields: [
+    fuel: { col: 'fuel', title: '주유', fields: [
       { k: 'date', l: '날짜', t: 'date', req: 1 }, { k: 'km', l: '주행거리(km, 모르면 비워 두기)', t: 'num' },
       { k: 'liters', l: '주유량(L)', t: 'num', req: 1, d: 1 }, { k: 'amount', l: '금액(원)', t: 'num' },
       { k: 'station', l: '주유소', t: 'station' }, { k: 'fuelType', l: '유종', t: 'sel', o: [['휘발유', '휘발유'], ['고급휘발유', '고급휘발유']] },
@@ -683,41 +675,7 @@
     closeForm();
   }
 
-  function download(name, text, type) {
-    const url = URL.createObjectURL(new Blob([text], { type }));
-    const a = document.createElement('a');
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-  function pickFile(kind, accept) {
-    S.pick = kind;
-    const f = $('#file');
-    f.accept = accept; f.value = ''; f.click();
-  }
-  function onFile(file) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = String(reader.result || '');
-      if (S.pick === 'csv') {
-        const rows = L.csvToRecords(text);
-        S.pending = rows;
-        S.msg = rows.length ? '' : '정비 이력 형식의 행을 찾지 못했어요. 열 이름(날짜, 정비소, 제목 등)을 확인하세요.';
-      } else if (S.pick === 'json') {
-        let raw = null;
-        try { raw = JSON.parse(text); } catch (e) { /* 아래에서 처리 */ }
-        const nd = raw && normalize(raw);
-        if (!nd || !COLS.some(c => nd[c].length)) { S.msg = '백업 파일 형식이 아니에요.'; render(); return; }
-        if (!window.confirm(`현재 데이터를 지우고 백업(정비 ${nd.records.length}건, 교체 항목 ${nd.parts.length}개)으로 바꿀까요?`)) return;
-        D = nd; saveData(); S.msg = '백업을 불러왔어요.';
-      }
-      render();
-    };
-    reader.readAsText(file, 'utf-8');
-  }
-
-
-  const OCR_ERR = { auth: '로그인이 풀렸어요. 다시 로그인하세요.', 'no-drive': '서버에 Drive 서비스가 켜져 있지 않아요.', size: '사진이 너무 커요.', image: '사진이 비어 있어요.', server: '서버에서 읽다가 오류가 났어요.' };
+  const OCR_ERR = { auth: '로그인이 풀렸어요. 다시 로그인하세요.', 'no-drive': '영수증 읽기가 아직 설정되지 않았어요.', size: '사진이 너무 커요.', image: '사진이 비어 있어요.', server: '영수증을 읽다가 오류가 났어요.' };
   function shrink(file) {
     return new Promise((res, rej) => {
       const url = URL.createObjectURL(file), img = new Image();
@@ -741,7 +699,7 @@
       const r = await call('ocr', { token: SYNC.token, image, mime: 'image/jpeg' });
       if (!r || !r.ok) err = OCR_ERR[r && r.error] || '영수증을 읽지 못했어요.';
       else fields = L.parseReceipt(r.text, stations());
-    } catch (e) { err = e.message && /사진/.test(e.message) ? e.message : '서버에 연결하지 못했어요.'; }
+    } catch (e) { err = e.message && /사진/.test(e.message) ? e.message : '시트에 연결하지 못했어요.'; }
     if (fields) {
       fields = Object.assign({ fuelType: '휘발유', station: stations()[0] || '' }, fields);
       if (!fields.date) { fields.date = todayStr(); fields.dateGuess = true; }
@@ -759,7 +717,7 @@
   function quickHTML() {
     const q = S.quick, f = q.fields || {};
     const shoot = (label, cls) => `<label class="btn ${cls} file-btn">${label}<input id="qPhoto" type="file" accept="image/*" capture="environment"></label>`;
-    if (q.step === 'reading') return `<section class="panel qpanel"><h3>영수증 읽는 중…</h3><p class="hint">사진을 줄여 보내고 글자를 읽고 있어요. 몇 초 걸려요.</p></section>`;
+    if (q.step === 'reading') return `<section class="panel qpanel"><h3>영수증 읽는 중…</h3><p class="hint">몇 초 걸려요.</p></section>`;
     if (q.step === 'done') {
       const r = q.rec;
       return `<section class="panel qpanel"><h3>저장했어요</h3><p class="qline">${esc(r.date)} · ${esc(r.station || '주유')} · <span class="num">${lit(r.liters)}L</span>${r.amount ? ` · <span class="num">${won(r.amount)}</span>` : ''}${r.km ? ` · <span class="num">${fmt(r.km)}km</span>` : ' · 주행거리 없음'}</p>
@@ -777,7 +735,7 @@
         <p class="hint" id="qMsg">6자리를 넣으면 바로 저장돼요. 모르면 비우고 저장하세요.</p>
         <div class="actions"><button class="btn primary" data-act="quickSave">저장</button><button class="btn" data-act="quickEdit">고치기</button>${shoot('다시 찍기', 'ghost')}</div></section>`;
     }
-    return `<section class="panel qpanel"><h3>주유 기록</h3>
+    return `<section class="panel qpanel"><h3>주유 추가</h3>
       <p class="hint${q.step === 'fail' ? ' qerr' : ''}">${q.step === 'fail' ? esc(q.err) : '영수증을 찍으면 날짜·주유량·금액·주유소를 읽어 와요.'}</p>
       <div class="actions qstart">${shoot(q.step === 'fail' ? '다시 찍기' : '영수증 찍기', 'primary')}<button class="btn" data-act="quickManual">직접 입력</button><button class="btn ghost" data-act="quickClose">닫기</button></div></section>`;
   }
@@ -803,7 +761,7 @@
   }
 
   const leaveEdit = () => { location.href = location.pathname + location.hash; };
-  const LOGIN_ERR = { password: '비밀번호가 맞지 않아요.', locked: '실패가 많아 잠시 잠겼어요. 10분 뒤에 다시 시도하세요.', 'no-password': '서버에 비밀번호가 설정되지 않았어요.' };
+  const LOGIN_ERR = { password: '비밀번호가 맞지 않아요.', locked: '실패가 많아 잠시 잠겼어요. 10분 뒤에 다시 시도하세요.', 'no-password': '비밀번호가 아직 설정되지 않았어요.' };
 
   const H = {
     async login() {
@@ -811,7 +769,7 @@
       if (!pw) return;
       S.busy = true; S.msg = '확인하는 중…'; render();
       let r = null;
-      try { r = await call('login', { password: pw, label: navigator.userAgent.slice(0, 60) }); } catch (e) { S.msg = '서버에 연결하지 못했어요.'; }
+      try { r = await call('login', { password: pw, label: navigator.userAgent.slice(0, 60) }); } catch (e) { S.msg = '시트에 연결하지 못했어요.'; }
       S.busy = false;
       if (r && r.ok) {
         SYNC.token = r.token; SYNC.sheetUrl = r.sheetUrl || '';
@@ -836,7 +794,7 @@
         let ok = false;
         try { ok = document.execCommand('copy'); } catch (e) { /* 무시 */ }
         t.remove();
-        if (ok) done(); else toast('복사하지 못했어요. 번호를 눌러 선택해서 복사하세요.');
+        if (ok) done(); else toast('복사하지 못했어요. 번호를 길게 눌러 복사하세요');
       };
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(v).then(done, fallback);
       else fallback();
@@ -907,7 +865,7 @@
     save() { saveForm(); },
     cancel() { closeForm(); },
     del(b) {
-      if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = '한 번 더 누르면 삭제'; return; }
+      if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = '정말 삭제'; return; }
       const E = S.editing, col = FORMS[E.type].col;
       D[col] = D[col].filter(x => x.id !== E.id);
       if (!saveData()) return;
@@ -927,19 +885,6 @@
       i.status = 'done'; i.doneDate = todayStr();
       if (saveData()) render();
     },
-    backup() { download('civic-backup-' + todayStr() + '.json', JSON.stringify(D, null, 2), 'application/json'); },
-    restore() { pickFile('json', 'application/json,.json'); },
-    csvExport() { download('civic-records-' + todayStr() + '.csv', '﻿' + L.recordsToCSV(D.records.slice().sort(byDateDesc)), 'text/csv;charset=utf-8'); },
-    csvImport() { pickFile('csv', '.csv,text/csv'); },
-    csvApply() {
-      if (!S.pending) return;
-      const n = S.pending.length;
-      D.records = L.mergeById(D.records, S.pending);
-      S.pending = null;
-      if (saveData()) S.msg = `${n}건을 병합했어요.`;
-      render();
-    },
-    csvClear() { S.pending = null; S.msg = ''; render(); },
     saveVehicle() {
       D.settings.plate = $('#s_plate').value.trim();
       D.settings.model = $('#s_model').value.trim();
@@ -957,7 +902,7 @@
   }
   function bodyContent() {
     if (!D.records.length && !D.parts.length && !S.editing && S.tab !== 'data') {
-      return `<div class="empty"><b>아직 기록이 없어요</b>${ed('정비 이력 탭에서 첫 기록을 추가하거나, 데이터 탭에서 백업 파일을 불러오세요.<div class="actions mt"><button class="btn primary" data-act="new" data-type="record">정비 추가</button><button class="btn" data-act="tab" data-v="data">데이터 탭</button></div>')}</div>`;
+      return `<div class="empty"><b>아직 기록이 없어요</b>${ed('정비 추가로 첫 기록을 남겨요.<div class="actions mt"><button class="btn primary" data-act="new" data-type="record">정비 추가</button></div>')}</div>`;
     }
     return ({ home: homeHTML, parts: partsHTML, log: logHTML, fuel: fuelHTML, stats: statsHTML, data: dataHTML })[S.tab]();
   }
@@ -989,7 +934,6 @@
       c.hidden = e.target.value !== '';
       if (!c.hidden) c.focus();
     }
-    if (e.target.id === 'file' && e.target.files[0]) onFile(e.target.files[0]);
     if (e.target.id === 'qPhoto' && e.target.files[0]) quickPhoto(e.target.files[0]);
   });
   document.addEventListener('keydown', e => { if (EDIT && e.key === 'Enter' && e.target.id === 'kmInput') H.saveKm(); });
@@ -1023,7 +967,7 @@
           const c = await call('check', { token: SYNC.token });
           if (c && c.ok) { SYNC.sheetUrl = c.sheetUrl || ''; await enterEdit(); return; }
           store.del(TOKEN_KEY); SYNC.token = '';
-        } catch (e) { S.loading = false; S.fatal = '서버에 연결하지 못했어요.'; render(); return; }
+        } catch (e) { S.loading = false; S.fatal = '시트에 연결하지 못했어요.'; render(); return; }
       }
       S.loading = false; S.login = true; render();
       return;

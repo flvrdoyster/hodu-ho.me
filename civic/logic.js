@@ -43,94 +43,14 @@
     return { start: ymd(new Date(t - 90 * DAY)), end: ymd(new Date(t + 31 * DAY)) };
   }
 
-  function csvEsc(v) {
-    v = v == null ? '' : String(v);
-    return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-  }
-
-  const REC_COLS = ['id', 'date', 'km', 'shop', 'shopType', 'kind', 'title', 'items', 'amount', 'note'];
-  const COL_KO = {
-    id: 'id', date: '날짜', km: '주행거리', shop: '정비소', shopType: '정비소유형',
-    kind: '구분', title: '제목', items: '내역', amount: '금액', note: '메모',
-  };
-
-  function recordsToCSV(recs) {
-    const rows = [REC_COLS.map(c => COL_KO[c])];
-    recs.forEach(r => rows.push(REC_COLS.map(c => (c === 'items' ? (r.items || []).join(' | ') : r[c]))));
-    return rows.map(r => r.map(csvEsc).join(',')).join('\n');
-  }
-
-  function parseCSV(text) {
-    const rows = [];
-    let row = [], cur = '', q = false;
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
-      if (q) {
-        if (c === '"') {
-          if (text[i + 1] === '"') { cur += '"'; i++; } else q = false;
-        } else cur += c;
-      } else if (c === '"') q = true;
-      else if (c === ',') { row.push(cur); cur = ''; }
-      else if (c === '\n' || c === '\r') {
-        if (c === '\r' && text[i + 1] === '\n') i++;
-        row.push(cur); cur = ''; rows.push(row); row = [];
-      } else cur += c;
-    }
-    if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
-    return rows.filter(r => r.some(x => x !== ''));
-  }
-
-  function normDate(s) {
-    const m = String(s || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
-    return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : null;
-  }
-  function toNum(s) {
-    const t = String(s == null ? '' : s).replace(/[^\d.-]/g, '');
-    return t === '' ? null : Number(t);
-  }
-
-  function csvToRecords(text) {
-    const rows = parseCSV(text.replace(/^﻿/, ''));
-    if (rows.length < 2) return [];
-    const head = rows[0].map(h => h.trim());
-    const idx = {};
-    REC_COLS.forEach(c => {
-      let i = head.indexOf(COL_KO[c]);
-      if (i < 0) i = head.indexOf(c);
-      idx[c] = i;
-    });
-    const out = [];
-    rows.slice(1).forEach(r => {
-      const g = c => (idx[c] >= 0 ? (r[idx[c]] || '').trim() : '');
-      const date = normDate(g('date'));
-      if (!date) return;
-      const kind = ['repair', 'insurance', 'estimate'].includes(g('kind')) ? g('kind') : 'repair';
-      out.push({
-        id: g('id') || 'i' + out.length + '-' + date,
-        date, km: toNum(g('km')), shop: g('shop'),
-        shopType: g('shopType') === 'general' ? 'general' : 'honda',
-        kind, title: g('title'),
-        items: g('items') ? g('items').split(/\s*\|\s*/).filter(Boolean) : [],
-        amount: toNum(g('amount')) || 0, note: g('note'),
-      });
-    });
-    return out;
-  }
-
-  function mergeById(list, incoming) {
-    const map = new Map(list.map(x => [x.id, x]));
-    incoming.forEach(x => map.set(x.id, x));
-    return Array.from(map.values());
-  }
-
   const TIP = {
     winter: ['겨울', '워셔액·배터리', '영하에서는 겨울용 워셔액인지, 아침 시동이 약하지 않은지 봐요.'],
     fog: ['겨울', '김서림', '에어컨을 켜고 외기 유입으로 두면 유리 김이 빨리 걷혀요.'],
     tax: ['기한', '자동차세 연납 신청', '1월에 신청하면 할인이 가장 커요.'],
-    salt: ['봄', '하부 세차', '겨울 동안 묻은 염화칼슘을 씻어 내요. 오래된 차일수록 부식이 빨라요.'],
+    salt: ['봄', '하부 세차', '겨울 동안 묻은 염화칼슘을 씻어 내요.'],
     dust: ['봄', '황사·미세먼지', '먼지가 심한 날은 내기 순환으로 달리고, 맑은 날 환기해요.'],
     washer: ['봄', '워셔액 바꾸기', '꽃가루·송진 철이에요. 겨울용 워셔액을 사계절용으로 바꾸고 유리를 자주 닦아요.'],
-    aircon: ['여름 준비', '에어컨 작동 확인', '더워지기 전에 찬바람이 제대로 나오는지 봐요. 2023년에 컴프레서 클러치를 고쳤어요.'],
+    aircon: ['여름 준비', '에어컨 작동 확인', '더워지기 전에 찬바람이 제대로 나오는지 봐요.'],
     wiper: ['장마', '와이퍼·타이어 홈', '장마 전에 와이퍼가 줄무늬 없이 닦이는지, 타이어 홈이 충분한지 봐요.'],
     smell: ['장마', '에어컨 냄새 막기', '도착 몇 분 전에 에어컨을 끄고 송풍으로 말리면 에바 곰팡이 냄새가 덜해요.'],
     flood: ['장마', '침수 피하기', '물이 바퀴 절반 넘게 찬 길은 들어가지 않아요. 큰비 예보 때는 지하·하천변 주차를 피해요.'],
@@ -141,7 +61,7 @@
     typhoon: ['태풍', '주차 위치', '태풍 예보 때는 간판·가로수 아래와 저지대를 피해 세워요.'],
     sdcard: ['가을', '블랙박스 녹화 확인', '메모리카드는 1~2년이면 수명이 다해요. 최근 영상이 남는지 봐요.'],
     prep: ['겨울 준비', '배터리·워셔액·냉각수', '추워지기 전에 배터리 상태, 겨울용 워셔액, 냉각수 양을 챙겨요.'],
-    leaves: ['가을', '낙엽 배수구', '앞유리 아래 카울 배수구에 낙엽이 쌓이면 실내로 물이 샐 수 있어요. 오래된 차에서 흔해요.'],
+    leaves: ['가을', '낙엽 배수구', '앞유리 아래 카울 배수구에 쌓인 낙엽을 치워요. 쌓이면 실내로 물이 샐 수 있어요.'],
     lamp: ['가을', '전조등 점검', '해가 짧아져요. 전구가 나간 곳은 없는지, 렌즈가 누렇게 바래 어둡지 않은지 봐요.'],
   };
   const SEASON = {
@@ -174,7 +94,7 @@
     const add = (lv, tag, t, d) => out.push({ lv, tag, t, d });
     if (o.kmDate) {
       const ago = daysBetween(pd(o.kmDate), today);
-      if (ago > 30) add('soon', '기록', '주행거리 갱신', `기준일이 ${ago}일 전이에요. 주행거리로 계산하는 교체 시기와 보험 마일리지가 실제보다 여유 있게 보여요.`);
+      if (ago > 30) add('soon', '기록', '주행거리 갱신', `기준일이 ${ago}일 전이에요. 교체 시기가 실제보다 늦게 보여요.`);
     }
     if (o.policyEnd) {
       const dd = daysBetween(today, pd(o.policyEnd));
@@ -333,7 +253,6 @@
 
   const api = {
     DAY, pd, ymd, addMonths, daysBetween, calcPart, inspectionWindow, careTips, weatherTips, fuelStats, FUEL_WIN, FUEL_MIN, stationChoices, parseReceipt,
-    REC_COLS, COL_KO, recordsToCSV, parseCSV, csvToRecords, mergeById, normDate, toNum,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CivicLogic = api;

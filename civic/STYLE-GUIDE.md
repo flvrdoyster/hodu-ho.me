@@ -39,33 +39,38 @@
 - `.px`: `-webkit-font-smoothing:none`, `font-synthesis:none`. 16×16 비트맵 기반이라 **16px·32px에서만** 쓴다. 굵기는 400·700만 있다.
 - 숫자를 세로로 맞출 곳은 Pretendard + `tabular-nums`(`.num`, `.date`, 차트 `.tick`·`.vlab`, `.hb .vl`, `.km-edit input`). 픽셀 폰트는 `tnum`이 없다.
 - 차트(SVG)에는 픽셀 폰트를 쓰지 않는다.
-- 본문 기본: 14px, `line-height:1.55`.
-
 ### 글자 크기
 
-| 크기 | 굵기 | 쓰임 |
+| 단계 | 크기 · 굵기 · 줄간격 | 쓰임 |
 | --- | --- | --- |
-| 32px | 700 | `h1`(픽셀, `line-height:40px`), 계기판 숫자 `.odo .d` |
-| 24px | 700 | 타일의 큰 숫자 `.big`(`letter-spacing:-.01em`, `line-height:1.2`) |
-| 16px | — | 번호판 `.plate`(픽셀, `line-height:24px`), 계기판 단위 `.odo .u`, 모든 입력칸, 주유 시작 버튼 |
-| 15px | 기본 | `.panel h3`, `.empty b` |
-| 14px | 500(dd) | 본문, `.qsum` |
-| 13px | 600 / 500 | 섹션 제목 `h2.sec`(600, `letter-spacing:.01em`), `.sub`, `.tile .big small`(500), `.toggle`, `.toast`, `.notice`, `.out`, 보조 글자 전부: `.row .meta`, `.tile .meta`, `.hint`, `.facts`, `.date`(500), `.legend`, `.hb .nm`, `.editbar`, `.qkm-l`, 작은 ghost 버튼, `.pill`(600), `label.f`, `.odo-label`, `.vin .lbl`, `.tip`, `.hb .vl`(600) |
-| 12px | 600 | 짧은 표지만: `.tag`, 날씨 요일 `.wd .dw`·기온 `.wd .tp`·강수 `.wd .rn`, 차트 `.tick`·`.axl`·`.vlab`(600) |
-| 9px | — | 알약 안 상태 기호 `.pill i` |
+| 표시 | 32px 700, `line-height:40px` | `h1`(픽셀), 계기판 숫자 `.odo .d`(픽셀, `line-height:1`) |
+| 숫자 | 24px 700, 1.2, 자간 −.01em | 타일의 큰 숫자 `.big` |
+| 제목 | 17px 700, 1.3 | `.panel h3`, `.empty b` |
+| 강조 | 16px | 탭 `.tab`, 번호판 `.plate`(픽셀, `line-height:24px`), 계기판 단위 `.odo .u`, 모든 입력칸, 주유 시작 버튼 |
+| 본문 | 15px 400, 1.55 | `body` 기본. 행 제목 `.ttl`(500), 버튼, 칩, `.qsum`(dd 500), `.qline` |
+| 보조 | 14px | 섹션 제목 `h2.sec`(600, 자간 .01em), `.pill`(600), `.date`(500), `.tile .big small`(500), `.hb .vl`(600), 그 밖에는 400: `.sub`, `.vin .lbl`, `.odo-label`, `.row .meta`, `.tile .meta`, `.hint`, `.facts`, `label.f`, `.legend`, `.hb .nm`, `.tip`, `.toggle`, `.toast`, `.notice`, `.out`, `.editbar`, `.qkm-l`, 글줄 안 ghost 버튼 |
+| 표지 | 12px | 날씨 칸 `.wd` 안 전부(요일 `.dw`, 기온 `.tp`, 강수 `.rn`), 태그 `.tag`, 차트 `.tick`·`.axl`·`.vlab`(600) |
+| 기호 | 9px | 알약 안 상태 기호 `.pill i` |
 
-- 읽는 글(본문, 설명, 메타, 날짜, 금액, 폼 라벨, 알약)은 **13px 아래로 내리지 않는다**. 본문 14px에서 한 단계 아래까지만 줄이고, 그보다 낮은 위계는 크기 대신 색(`--ink2` → `--muted`)으로 나눈다.
-- 12px은 짧은 표지(요일, 날씨 기온, 강수량, 차트 눈금, "편집 모드" 태그)에만 쓴다. 12px 아래는 알약 안 기호(9px)뿐이다.
-- 폭이 모자라면 글자를 줄이지 말고 배치를 바꾼다(줄을 나누거나 쌓기).
+- 읽는 글은 **14px 아래로 내리지 않는다**. 본문(15)과 보조(14)는 크기 한 단계만 차이 나므로, 그보다 낮은 위계는 색(`--ink` → `--ink2` → `--muted`)과 굵기로 나눈다.
+- 14px 미만은 표지와 기호만 쓴다. 이유:
+  - 날씨 칸: 375px에서 칸 안쪽이 43px이고, 기온은 무조건 한 줄이다. `-12° -18°`가 12px에서 40.5px, 13px에서 43.7px라 12px이 한계다. 요일·강수도 같은 칸 폭을 따라 12px.
+  - 태그 `.tag`: "편집 모드" 한 낱말 표시. 옆 동기화 글(14px)보다 앞에 나서지 않게 한다.
+  - 차트 글자: SVG 그림 영역 여백(왼쪽 44~56)이 12px 눈금 숫자 폭에 맞춰져 있고, 막대 값 글자가 막대 폭 안에 들어가야 한다. 키우면 `script.js`의 차트 여백 값을 함께 바꿔야 한다.
+  - 알약 기호 9px: 글자 앞에 붙는 색 표시라 글자보다 작아야 한다.
+- 폭이 모자라면 글자를 줄이지 말고 배치를 바꾼다(줄을 나누거나 쌓기, 여백 조정).
 
-굵기: 700(큰 숫자·제목), 600(섹션 제목·선택 탭·알약·눌린 칩·강조 값), 500(행 제목·날짜·dd).
+굵기: 700(표시·숫자·제목), 600(섹션 제목·선택 탭·알약·눌린 칩·강조 값·차트 값), 500(행 제목·날짜·dd·단위·섹션 제목 안 ghost 버튼), 400(나머지).
+
+줄간격: 본문 1.55가 기본이고 모든 글이 물려받는다. 제목 1.3, 큰 숫자 1.2, 툴팁 1.45, 픽셀 글자는 칸 높이에 맞춘 고정값(`h1` 40px, 번호판 24px, 계기판 1).
 
 ## 3. 간격·모서리·테두리
 
-- 간격 값: 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 24, 28px. 이 밖의 값을 쓰지 않는다.
+- 간격 값: **2, 4, 6, 8, 10, 12, 16, 20, 24, 28px**. 1px은 알약·태그 위아래 안쪽과 359px 이하 날씨 칸 사이에만 쓴다. 페이지 아래 여백 56px은 예외. 이 밖의 값을 쓰지 않는다.
+- 쓰임별: 글자와 바로 붙는 틈 2~4, 묶음 안 요소 사이 6~8, 컨트롤 안쪽·행 위아래 10~12, 패널 안쪽·패널끼리 16, 섹션 머리 20, 큰 덩어리 사이 28.
 - 큰 덩어리 사이는 28px(`.grid`, `.stack`, `.kpis` 아래, `.charts`, `.mt-sec`, `.mb-sec`). 덩어리 안 요소 사이는 12px(`.mt`).
 - 마크업에 `style=`로 간격·색을 쓰지 않는다. 데이터에 따라 바뀌는 막대 폭(`width:%`)만 인라인으로 둔다.
-- 행(`.row`, `details.rec summary`)은 위아래 11px, `.part`는 13px.
+- 행(`.row`, `details.rec summary`, `.part`)은 위아래 12px. 접힌 행을 펼친 본문 `.rec-body`는 아래 16px.
 - 테두리는 모두 1px `--line`. 예외: 선택 탭 밑줄 2px `--accent`, `.notice` 왼쪽 3px `--muted`, 포커스 링 2px `--accent`(offset 2px), 번호판 1px `--ink`.
 - 목록은 위 테두리 + 마지막 항목 아래 테두리로 구분한다(`.row`, `.part`, `details.rec`, `.files button`).
 
@@ -82,43 +87,43 @@
 
 - 본문 좌우 여백 16px(노치 안전 영역 이상), 아래 56px. `.wrap` 최대 960px 가운데.
 - `.grid`: 3fr : 2fr 두 열, gap 28px. `.stack`: 세로 묶음 gap 28px.
-- `.kpis`: 4열, gap 12px. 타일 padding `14px 16px`.
+- `.kpis`: 4열, gap 12px. 타일 padding 16px(430px 이하 `16px 12px`).
 - `.formgrid`: `auto-fit, minmax(210px,1fr)`, gap 12px. `.wide`는 한 줄 전체.
 
 | 경계 | 바뀌는 것 |
 | --- | --- |
 | 761px 이상 | 헤더에서 계기판이 오른쪽 끝 정렬, 차가 그 아래 줄 |
 | 760px 이하 | `.grid` 한 열, `.kpis` 2열 |
-| 430px 이하 | 탭 gap 0, 탭 좌우 padding 8px |
+| 430px 이하 | 탭 gap 0, 탭 좌우 padding 8px. KPI 타일 좌우 padding 12px(375px에서 `2027-10-23~02-21`이 한 줄에 들어가는 값) |
 | 359px 이하 | 날씨 칸 사이 1px, 기온 자간 −.1em |
 
 ## 5. 컴포넌트
 
 ### 헤더 `.top`
-- 제목 `h1.px` 32px + 번호판 `.plate.px` 16px(비면 숨김). 아래 `.sub` 차종 줄, 편집 모드에서 `.vin`(차대번호, 전체 선택).
+- 제목 `h1.px` 32px + 번호판 `.plate.px` 16px(비면 숨김). 헤더 위아래 여백 `28px 20px`. 아래 `.sub` 차종 줄, 편집 모드에서 `.vin`(차대번호, 전체 선택).
 - 차 캔버스 `.car`: `image-rendering:pixelated`, 한 줄 전체(`.garage`).
-- 계기판 `.odo`: 칸 34×48px, `--sunk` 면, 1px `--line`, 3px 모서리, 숫자 32px 700, 가운데 1px 이음선. 0 자리는 `--muted`(`.z`). 넘김 애니메이션 `flap` .08s. 아래 `.odo-label` 12px `--muted`.
+- 계기판 `.odo`: 칸 34×48px, `--sunk` 면, 1px `--line`, 3px 모서리, 숫자 32px 700, 가운데 1px 이음선. 0 자리는 `--muted`(`.z`). 넘김 애니메이션 `flap` .08s. 아래 `.odo-label` 14px `--muted`.
 
 ### 탭 `.tabs`
-- 아래 1px 선, 가로 스크롤. 탭 padding `10px 14px`, `--ink2`. 선택: `--ink`, 600, 밑줄 2px `--accent`.
+- 16px. 아래 1px 선, 가로 스크롤, 아래 20px. 탭 padding `10px 16px`(430px 이하 `10px 8px`), `--ink2`. 선택: `--ink`, 600, 밑줄 2px `--accent`. 375px에서 다섯 탭이 19px까지 한 줄에 들어간다.
 
 ### 편집 모드 바 `.editbar`
-- 13px `--ink2`. 동기화 실패·충돌·인증 상태는 `--crit-text` 600, 저장됨은 `--muted`.
+- 14px `--ink2`. 동기화 실패·충돌·인증 상태는 `--crit-text` 600, 저장됨은 `--muted`.
 
 ### 섹션 제목 `h2.sec`
-- 13px 600 `--ink2`. 오른쪽에 ghost 버튼(13px 500, padding 0으로 글자가 오른쪽 끝선에 맞는다)이나 `.hint`.
+- 14px 600 `--ink2`. 오른쪽에 ghost 버튼(14px 500, padding 0으로 글자가 오른쪽 끝선에 맞는다)이나 `.hint`.
 
 ### 타일 `.tile`, 큰 숫자 `.big`
-- 숫자 24px 700, 단위 `small` 13px 500 `--muted`. 아래 `.meta` 13px `--ink2`(흐리면 `.muted`). 2열 타일이 좁아 `.tile .meta`는 `word-break:keep-all`로 단어 단위로만 줄을 바꾼다.
+- 숫자 24px 700, 단위 `small` 14px 500 `--muted`(숫자와 4px). 아래 `.meta` 14px `--ink2`(흐리면 `.muted`). 2열 타일이 좁아 `.tile .meta`는 `word-break:keep-all`로 단어 단위로만 줄을 바꾼다.
 
 ### 패널 `.panel`
 - `--surface`, 1px `--line`, 8px, padding 16px. 패널끼리 16px.
 
 ### 행 `.row`, 접는 행 `details.rec`
-- `.main`(제목 `.ttl` 500, `.meta` 13px) + `.end`(오른쪽 정렬). 정비 이력의 `details.rec summary`도 같은 클래스 규칙을 쓴다(`.end` 안 금액은 위 4px). 추정 항목 `.est`는 제목도 `--ink2`.
+- `.main`(제목 `.ttl` 15px 500, `.meta` 14px) + `.end`(오른쪽 정렬). 정비 이력의 `details.rec summary`도 같은 클래스 규칙을 쓴다(`.end` 안 금액은 위 4px). 추정 항목 `.est`는 제목도 `--ink2`.
 
 ### 알약 `.pill`
-- 13px 600, padding `1px 9px`, 99px, `--surface` + 1px `--line`. 앞의 기호 `i`만 색을 바꾼다.
+- 14px 600, padding `1px 10px`, 99px, `--surface` + 1px `--line`. 앞의 기호 `i`만 색을 바꾼다.
 
 | 클래스 | 기호 색 |
 | --- | --- |
@@ -129,7 +134,7 @@
 | `honda` | `--s1` |
 | `general` | `--s2` |
 
-상태 알약(`pill(s)`): ● 정상(`ok`), ▲ 임박(`soon`), ■ 교체 필요(`over`), – 기록 없음(`none`). 기호는 `aria-hidden`이고 글자가 뜻을 전한다.
+상태 알약(`pill(s)`): ● 정상(`ok`), ▲ 곧 교체(`soon`), ■ 교체 필요(`over`), – 기록 없음(`none`). 기호는 `aria-hidden`이고 글자가 뜻을 전한다.
 
 | 알약 | 기호 · 글자 | 클래스 |
 | --- | --- | --- |
@@ -147,24 +152,24 @@
 | --- | --- |
 | 기본 | padding `6px 12px`, `--surface`, 1px `--line`, 6px. hover 테두리 `--muted` |
 | `.primary` | `--accent` 바탕, `--accent-ink` 글자 |
-| `.ghost` | 테두리·배경 없음, `--accent` 글자, padding `4px 8px`. 글줄 안(편집 바, 차대번호)에서는 13px·padding `2px 6px`, 섹션 제목 안에서는 padding 0 |
+| `.ghost` | 테두리·배경 없음, `--accent` 글자, padding `4px 8px`. 글줄 안(편집 바, 차대번호)에서는 14px·padding `2px 6px`, 섹션 제목 안에서는 padding 0 |
 | `.danger` | 글자 `--crit-text` |
 | `[disabled]` | 불투명도 .5 |
 | `.push` | 줄 안에서 오른쪽 끝으로 민다(폼의 삭제 버튼) |
 | `.file-btn` | 버튼 위에 투명한 파일 입력을 덮는다 |
 
 ### 폼 `label.f`
-- 라벨 13px `--ink2`, 라벨과 칸 gap 4px. 칸 padding `7px 9px`, `--surface`, 1px `--line`, 6px. 메모칸 최소 높이 92px.
+- 라벨 14px `--ink2`, 라벨과 칸 gap 4px. 칸 padding `8px 10px`, `--surface`, 1px `--line`, 6px. 메모칸 최소 높이 92px.
 - 입력칸은 **16px**. iOS 사파리가 16px 미만 칸에 포커스하면 화면을 확대해서다.
 
 ### 주유 입력 `.qpanel`
 - 세로 gap 12px. 시작 버튼(`.qstart .btn.primary`) padding `12px 20px`, 16px.
-- 읽은 값 `.qsum`: 2열 정의 목록, dt `--muted`, dd `--ink` 500.
+- 읽은 값 `.qsum`: 2열 정의 목록(본문 15px, gap `6px 16px`), dt `--muted`, dd `--ink` 500. 주행거리 라벨 `.qkm-l` 14px.
 - 6칸 주행거리 `.qkm`: 헤더 계기판과 같은 칸 위에 투명 입력칸. 포커스 시 칸 테두리 `--accent`. 오류 `.qerr` `--crit-text`.
 - 홈 화면 앱(`body.quick-app`)에서는 차와 탭을 숨긴다.
 
 ### 날씨 `.wx`
-- 7열. 칸 `.wd`: padding `8px 0`, `--surface`, 1px `--line`, 6px. 요일 12px `--muted`, 아이콘 32×32, 강수 12px `--s1`.
+- 7열. 칸 `.wd`: padding `8px 0`, `--surface`, 1px `--line`, 6px. 칸 글자는 모두 12px(`.wd`에서 물려받음). 요일 `--muted`, 아이콘 32×32, 강수 `--s1`.
 - 기온 `.tp`는 **어떤 폭에서도 한 줄**이다. 짧은 표지라 12px, 자간 −.08em, 비례 숫자(`font-variant-numeric:normal`), 최고·최저 사이 2px. 최고 `b`는 `--ink` 600, 최저 `i`는 `--ink2`. 칸 사이 2px(359px 이하 1px, 자간 −.1em).
 - 한 줄에 넣을 때는 자간·간격만 줄이고 12px 아래로 내리지 않는다. `-12° -18°`가 360px부터 칸 안에 들어간다. 아이콘 이름은 `.sr`로 숨긴다.
 
@@ -172,11 +177,10 @@
 
 | 클래스 | 값 | 쓰임 |
 | --- | --- | --- |
-| `.mt` | `margin-top:12px` | 패널·빈 상태·CSV 결과 안 `.actions`, 폼의 저장 줄, 로그인 칸, 패널 안 `.formgrid` |
+| `.mt` | `margin-top:12px` | 패널·빈 상태 안 `.actions`, 폼의 저장 줄, 로그인 칸, 패널 안 `.formgrid` |
 | `.mt-sec` | `margin-top:28px` | 교체 주기 탭의 종합검사·자동차보험 섹션 |
 | `.mb-sec` | `margin-bottom:28px` | 주유 탭 연비 차트 섹션, "시트가 비어 있어요" 패널 |
 | `.cbox + .hint` | `margin-top:8px` | 차트 바로 아래 설명 |
-| `.hint.loose` | `line-height:1.8` | CSV 열 구성 힌트 |
 
 ### 차트
 | 클래스 | 값 |
@@ -187,9 +191,9 @@
 | `.gl` / `.ax` | `--grid` / `--axis` 1px |
 | `.bar`, `.ln`, `.pt` | `--s1`. 선 2px, 점 테두리 2px `--surface` |
 | `.hl` | 강조 테두리 2px `--ink` |
-| `.tip` | `--ink` 바탕, `--bg` 글자, 13px, 6px 모서리 |
-| `.legend` | 13px `--ink2`, 견본 10px(`.sw.s1`, `.sw.s2`) |
-| `.hb` | 가로 막대: 이름 84~130px, 트랙 14px `--sunk`, 값 600 13px. 막대 끝 3px, 막대색은 정비소 유형 클래스 `.s1`/`.s2` |
+| `.tip` | `--ink` 바탕, `--bg` 글자, 14px, padding `6px 10px`, 6px 모서리 |
+| `.legend` | 14px `--ink2`, 견본 10px(`.sw.s1`, `.sw.s2`) |
+| `.hb` | 가로 막대: 이름 84~130px, 트랙 14px `--sunk`, 이름 14px, 값 600 14px. 막대 끝 3px, 막대색은 정비소 유형 클래스 `.s1`/`.s2` |
 
 - SVG `viewBox` 폭은 그릴 때 `#view` 폭(320~640)으로 잡는다(`chartW`). 폰에서는 한 단위가 화면 1px이라 눈금 글자가 적힌 크기 그대로 보이고, 640px보다 넓은 화면에서는 폭 640 그림을 늘려 보인다. 높이는 폭의 0.39배(최소 180, 정비비·주행거리), 연비는 0.34배(최소 160).
 - 그림 영역 여백(왼·오·위·아래)은 차트마다 다르다: 연도별 정비비 48·10·22·28(위는 막대 값 글자 자리), 주행거리 56·14·16·28(눈금 숫자가 6자리), 연비 44·14·16·28.
@@ -198,9 +202,12 @@
 - 눈금 글자는 축에서 6 떨어지고, x 눈금은 아래 끝에서 8 위. x 눈금 표시선 길이 4.
 
 ### 토스트·빈 상태·안내
-- `.toast`: 아래 가운데, `--ink` 바탕 `--bg` 글자, padding `8px 14px`, 8px, 13px.
-- `.empty`: padding `28px 0`, 제목 `b` 15px `--ink`.
-- `.notice`: 왼쪽 3px `--muted`, 13px `--ink2`.
+- `.toast`: 아래 가운데, `--ink` 바탕 `--bg` 글자, padding `8px 16px`, 8px, 14px.
+- `.empty`: padding `28px 0`, 제목 `b` 17px 700 `--ink`.
+- `.notice`: 왼쪽 3px `--muted`, 14px `--ink2`, padding `6px 12px`.
+
+### 데이터 탭
+- 패널 두 개뿐이다: 구글 시트 패널, 차량 정보 패널(`.formgrid`).
 
 ## 6. 도트 그림
 
@@ -238,5 +245,9 @@
 
 ## 7. 문구
 
-- 해요체로 짧게 쓴다. 상태는 "~했어요"("차대번호를 복사했어요", "저장하지 못했어요"), 안내는 "~하세요"("현재 주행거리를 먼저 입력하세요"), 확인은 "맞나요?".
+- 해요체로 짧게 쓴다. 상태는 "~했어요"("차대번호를 복사했어요", "저장하지 못했어요"), 확인은 "맞나요?".
+- "~하세요"는 사용자가 꼭 해야 할 지시에만 쓴다("현재 주행거리를 먼저 입력하세요").
+- 토스트는 마침표 없이 쓴다("시트에 저장했어요").
+- 안내 문구는 한 문장이 원칙이고, 구현 방식은 설명하지 않는다.
 - 빈 상태는 굵은 한 줄 + 할 일 안내("아직 기록이 없어요").
+- 이름을 통일한다: 탭은 "교체 주기", 그 밖에서는 "소모품". 기록 하나는 "정비"와 "주유". 섹션의 추가 버튼은 "추가".
