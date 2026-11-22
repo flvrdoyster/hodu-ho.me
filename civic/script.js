@@ -194,12 +194,12 @@
   function loginHTML() {
     return `<section class="panel login"><h3>편집 모드</h3>
       <p class="hint">${esc(S.msg) || '비밀번호를 입력하면 이 기기에서 편집할 수 있어요. 한 번 로그인하면 이 기기를 기억해요.'}</p>
-      <form id="loginForm"><label class="f" style="margin-top:12px">비밀번호<input id="pw" type="password" autocomplete="current-password" ${S.busy ? 'disabled' : ''}></label>
-      <div class="actions" style="margin-top:12px"><button class="btn primary" type="submit" ${S.busy ? 'disabled' : ''}>로그인</button><button class="btn" type="button" data-act="cancelLogin">보기 모드로</button></div></form></section>`;
+      <form id="loginForm"><label class="f mt">비밀번호<input id="pw" type="password" autocomplete="current-password" ${S.busy ? 'disabled' : ''}></label>
+      <div class="actions mt"><button class="btn primary" type="submit" ${S.busy ? 'disabled' : ''}>로그인</button><button class="btn" type="button" data-act="cancelLogin">보기 모드로</button></div></form></section>`;
   }
   function seedHTML() {
-    return `<section class="panel" style="margin-bottom:20px"><h3>시트가 비어 있어요</h3><p class="hint">지금 보이는 데이터는 코드에 들어 있던 원본이에요. 시트로 올리면 이때부터 시트가 원본이 돼요.</p>
-      <div class="actions" style="margin-top:12px"><button class="btn primary" data-act="seed">시트에 채우기</button></div></section>`;
+    return `<section class="panel mb-sec"><h3>시트가 비어 있어요</h3><p class="hint">지금 보이는 데이터는 코드에 들어 있던 원본이에요. 시트로 올리면 이때부터 시트가 원본이 돼요.</p>
+      <div class="actions mt"><button class="btn primary" data-act="seed">시트에 채우기</button></div></section>`;
   }
 
   function latestInsp() { return D.inspections.slice().sort(byDateDesc)[0] || null; }
@@ -370,9 +370,9 @@
       return true;
     }).sort(byDateDesc);
     if (!list.length) return `<div class="empty"><b>${D.records.length ? '조건에 맞는 기록이 없어요' : '아직 정비 기록이 없어요'}</b>${D.records.length ? '필터나 검색어를 바꿔 보세요.' : ed('정비 추가로 첫 기록을 남기세요.')}</div>`;
-    return list.map(r => `<details class="rec ${r.kind === 'estimate' ? 'est' : ''}"><summary><div class="main" style="min-width:0;flex:1"><div class="ttl" style="font-weight:500;overflow-wrap:anywhere">${esc(r.title)}</div>
-      <div class="meta" style="color:var(--ink2);font-size:12.5px;margin-top:2px"><span class="date">${esc(r.date)}</span> · ${esc(r.shop)} · <span class="num">${fmt(r.km)}km</span></div></div>
-      <div class="end" style="text-align:right;white-space:nowrap">${kindPill(r.kind)} ${shopPill(r.shopType)}<div class="num" style="margin-top:4px">${won(r.amount)}</div></div></summary>
+    return list.map(r => `<details class="rec ${r.kind === 'estimate' ? 'est' : ''}"><summary><div class="main"><div class="ttl">${esc(r.title)}</div>
+      <div class="meta"><span class="date">${esc(r.date)}</span> · ${esc(r.shop)} · <span class="num">${fmt(r.km)}km</span></div></div>
+      <div class="end">${kindPill(r.kind)} ${shopPill(r.shopType)}<div class="num">${won(r.amount)}</div></div></summary>
     <div class="rec-body">${(r.items && r.items.length) ? `<ul>${r.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}${r.note ? `<div class="hint">${esc(r.note)}</div>` : ''}
       ${ed(`<div class="actions"><button class="btn" data-act="edit" data-type="record" data-id="${esc(r.id)}">수정</button></div>`)}</div></details>`).join('');
   }
@@ -384,9 +384,9 @@
   <div class="chips" role="group" aria-label="구분">${chip('filter', 'all', '전체', S.filter)}${chip('filter', 'repair', '정비', S.filter)}${chip('filter', 'insurance', '보험', S.filter)}${chip('filter', 'estimate', '견적', S.filter)}</div>
   <div class="chips" role="group" aria-label="정비소 유형">${chip('shopf', 'all', '모든 정비소', S.shopf)}${chip('shopf', 'honda', '혼다 공식', S.shopf)}${chip('shopf', 'general', '일반', S.shopf)}</div>
   <div id="loglist">${logListHTML()}</div>
-  <section style="margin-top:32px"><h2 class="sec">종합검사 ${ed('<button class="btn ghost" data-act="new" data-type="insp">검사 추가</button>')}</h2>
+  <section class="mt-sec"><h2 class="sec">종합검사 ${ed('<button class="btn ghost" data-act="new" data-type="insp">검사 추가</button>')}</h2>
   ${insp.length ? insp.map(i => `<div class="row"><div class="main"><div class="ttl">${esc(i.result || '')} <span class="date">${esc(i.date)}</span></div><div class="meta"><span class="num">${fmt(i.km)}km</span> · 다음 검사일 <span class="num">${esc(i.nextDate || '-')}</span>${i.note ? '<br>' + esc(i.note) : ''}</div></div>${ed(`<div class="end"><button class="btn ghost" data-act="edit" data-type="insp" data-id="${esc(i.id)}">수정</button></div>`)}</div>`).join('') : '<p class="hint">검사 기록이 없어요.</p>'}</section>
-  <section style="margin-top:32px"><h2 class="sec">자동차보험 ${ed('<button class="btn ghost" data-act="new" data-type="policy">가입 추가</button>')}</h2>
+  <section class="mt-sec"><h2 class="sec">자동차보험 ${ed('<button class="btn ghost" data-act="new" data-type="policy">가입 추가</button>')}</h2>
   ${pols.length ? pols.map(p => `<div class="row"><div class="main"><div class="ttl">${esc(p.insurer)} <span class="date">${esc(p.start || '')} ~ ${esc(p.end || '')}</span></div><div class="meta">${p.premium ? `보험료 <span class="num">${won(p.premium)}</span>${p.payMethod ? ' · ' + esc(p.payMethod) : ''}<br>` : ''}${(p.coverage || []).map(esc).join(' · ')}${p.note ? '<br>' + esc(p.note) : ''}</div></div>${ed(`<div class="end"><button class="btn ghost" data-act="edit" data-type="policy" data-id="${esc(p.id)}">수정</button></div>`)}</div>`).join('') : '<p class="hint">가입 기록이 없어요.</p>'}</section>`;
   }
 
@@ -426,8 +426,9 @@
     pts.sort((a, b) => a.date.localeCompare(b.date));
     return { list, shopList, pts };
   }
+  const chartW = () => Math.max(320, Math.min(640, ($('#view') || {}).clientWidth || 640));
   function yearChart(d) {
-    const W = 640, H = 250, Lm = 48, R = 10, T = 22, B = 28;
+    const W = chartW(), H = Math.max(180, Math.round(W * .39)), Lm = 48, R = 10, T = 22, B = 28;
     if (!d.list.length) return { html: '<p class="hint">표시할 지출이 없어요.</p>', pts: [], W };
     const maxV = Math.max.apply(null, d.list.map(x => x.sum)) || 1;
     const step = niceStep(maxV / 4), max = step * Math.ceil(maxV / step);
@@ -448,7 +449,7 @@
     return { html: `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="연도별 정비비">${g}<line class="ax" x1="${Lm}" x2="${W - R}" y1="${T + ih}" y2="${T + ih}"/>${bars}</svg><div class="tip" hidden></div>`, pts, W };
   }
   function kmChart(d) {
-    const W = 640, H = 250, Lm = 56, R = 14, T = 16, B = 28;
+    const W = chartW(), H = Math.max(180, Math.round(W * .39)), Lm = 56, R = 14, T = 16, B = 28;
     if (d.pts.length < 2) return { html: '<p class="hint">주행거리 기록이 2개 이상 필요해요.</p>', pts: [], W };
     const t0 = pd(d.pts[0].date).getTime(), t1 = pd(d.pts[d.pts.length - 1].date).getTime();
     const kmin = Math.min.apply(null, d.pts.map(p => p.km)), kmax = Math.max.apply(null, d.pts.map(p => p.km));
@@ -483,9 +484,9 @@
     return `<div class="bar-row"><label class="toggle"><input type="checkbox" id="incIns" ${S.incIns ? 'checked' : ''}> 보험 수리 포함</label><span class="hint">견적은 항상 제외</span></div>
   <div class="charts">
    <section><h2 class="sec">연도별 정비비</h2><div class="cbox" id="c1">${yc.html}</div></section>
-   <section><h2 class="sec">정비소별 정비비</h2><div class="legend"><span><i class="sw" style="background:var(--s1)"></i>혼다 공식</span><span><i class="sw" style="background:var(--s2)"></i>일반</span></div>
-     <div class="hbars">${d.shopList.length ? d.shopList.map(s => `<div class="hb" title="${esc(s.name)} · ${won(s.sum)} · ${s.n}건"><span class="nm">${esc(s.name)}</span><span class="tr"><b style="width:${(s.sum / maxS * 100).toFixed(1)}%;background:var(${s.type === 'general' ? '--s2' : '--s1'})"></b></span><span class="vl">${won(s.sum)}</span></div>`).join('') : '<p class="hint">표시할 지출이 없어요.</p>'}</div></section>
-   <section><h2 class="sec">주행거리 추이 (km)</h2><div class="cbox" id="c2">${kc.html}</div>${perYear ? `<p class="hint" style="margin-top:8px">${perYear}</p>` : ''}</section>
+   <section><h2 class="sec">정비소별 정비비</h2><div class="legend"><span><i class="sw s1"></i>혼다 공식</span><span><i class="sw s2"></i>일반</span></div>
+     <div class="hbars">${d.shopList.length ? d.shopList.map(s => `<div class="hb" title="${esc(s.name)} · ${won(s.sum)} · ${s.n}건"><span class="nm">${esc(s.name)}</span><span class="tr"><b class="${s.type === 'general' ? 's2' : 's1'}" style="width:${(s.sum / maxS * 100).toFixed(1)}%"></b></span><span class="vl">${won(s.sum)}</span></div>`).join('') : '<p class="hint">표시할 지출이 없어요.</p>'}</div></section>
+   <section><h2 class="sec">주행거리 추이 (km)</h2><div class="cbox" id="c2">${kc.html}</div>${perYear ? `<p class="hint">${perYear}</p>` : ''}</section>
   </div>`;
   }
   function bindTip(box, c) {
@@ -509,7 +510,7 @@
   const kmpl = n => n == null ? '-' : n.toFixed(1);
   const lit = n => (+Number(n).toFixed(3)).toString();
   function fuelChart(rows) {
-    const W = 640, H = 220, Lm = 44, R = 14, T = 16, B = 28;
+    const W = chartW(), H = Math.max(160, Math.round(W * .34)), Lm = 44, R = 14, T = 16, B = 28;
     if (rows.length < 2) return null;
     const t0 = pd(rows[0].date).getTime(), t1 = pd(rows[rows.length - 1].date).getTime();
     const vmin = Math.min.apply(null, rows.map(r => r.v)), vmax = Math.max.apply(null, rows.map(r => r.v));
@@ -547,7 +548,7 @@
       ${tile(yr + '년 주유비', won(yearSum), `${D.fuel.filter(f => (f.date || '').slice(0, 4) === yr).length}회`)}
       ${tile('L당 평균', fs.avgPrice == null ? '-' : fmt(Math.round(fs.avgPrice)) + '<small>원</small>', '금액 입력한 기록 기준')}
     </div>
-    ${fc ? `<section style="margin-bottom:28px"><h2 class="sec">연비 추이 (km/L, 최근 약 ${fmt(L.FUEL_WIN)}km 기준)</h2><div class="cbox" id="c3">${fc.html}</div></section>` : ''}
+    ${fc ? `<section class="mb-sec"><h2 class="sec">연비 추이 (km/L, 최근 약 ${fmt(L.FUEL_WIN)}km 기준)</h2><div class="cbox" id="c3">${fc.html}</div></section>` : ''}
     <section><h2 class="sec">주유 내역</h2>
     ${list.map(f => {
       const price = f.amount > 0 && f.liters > 0 ? fmt(Math.round(f.amount / f.liters)) + '원/L' : '';
@@ -562,23 +563,23 @@
     return `<p class="notice">고친 내용은 구글 시트에 저장돼요. 이 기기는 로그인한 기기라서 편집할 수 있고, 로그아웃하면 편집 권한이 사라져요.</p>
   <div class="grid"><div class="stack">
    <section class="panel"><h3>백업</h3><p class="hint">정비 이력, 교체 주기, 종합검사, 자동차보험, 주유 기록, 이슈, 설정 전체를 JSON 파일로 저장하거나 복원해요. 복원하면 지금 데이터가 모두 바뀌어요.</p>
-     <div class="actions" style="margin-top:12px"><button class="btn primary" data-act="backup">백업 받기</button><button class="btn" data-act="restore">백업 불러오기</button></div></section>
+     <div class="actions mt"><button class="btn primary" data-act="backup">백업 받기</button><button class="btn" data-act="restore">백업 불러오기</button></div></section>
    <section class="panel"><h3>구글 시트</h3><p class="hint">시트에서 직접 고쳐도 돼요. 이 페이지는 열 때 시트를 읽어 오고, 열어 둔 사이에 시트가 바뀌었으면 저장할 때 알려 줘요.</p>
-     ${SYNC.sheetUrl ? `<div class="actions" style="margin-top:12px"><a class="btn" href="${esc(SYNC.sheetUrl)}" target="_blank" rel="noopener">시트 열기</a></div>` : ''}</section>
+     ${SYNC.sheetUrl ? `<div class="actions mt"><a class="btn" href="${esc(SYNC.sheetUrl)}" target="_blank" rel="noopener">시트 열기</a></div>` : ''}</section>
    <section class="panel"><h3>CSV</h3><p class="hint">정비 이력을 CSV로 내보내거나, 고친 CSV를 불러와 같은 id의 기록을 덮어써요. 교체 주기와 검사 기록은 포함되지 않아요.</p>
-     <div class="actions" style="margin-top:12px"><button class="btn primary" data-act="csvExport" ${D.records.length ? '' : 'disabled'}>CSV 내보내기</button><button class="btn" data-act="csvImport">CSV 불러오기</button></div>
-     ${p ? `<div class="out"><b>${p.length}건</b>을 읽었어요.<div class="actions" style="margin-top:10px"><button class="btn primary" data-act="csvApply" ${p.length ? '' : 'disabled'}>병합 적용</button><button class="btn" data-act="csvClear">취소</button></div></div>` : ''}
+     <div class="actions mt"><button class="btn primary" data-act="csvExport" ${D.records.length ? '' : 'disabled'}>CSV 내보내기</button><button class="btn" data-act="csvImport">CSV 불러오기</button></div>
+     ${p ? `<div class="out"><b>${p.length}건</b>을 읽었어요.<div class="actions mt"><button class="btn primary" data-act="csvApply" ${p.length ? '' : 'disabled'}>병합 적용</button><button class="btn" data-act="csvClear">취소</button></div></div>` : ''}
      <div class="out">${esc(S.msg)}</div></section>
   </div><div class="stack">
-   <section class="panel"><h3>차량 정보</h3><div class="formgrid" style="margin-top:12px">
+   <section class="panel"><h3>차량 정보</h3><div class="formgrid mt">
      <label class="f wide">차량 번호<input id="s_plate" type="text" value="${esc(s.plate)}"></label>
      <label class="f wide">차종 표시<input id="s_model" type="text" value="${esc(s.model)}" placeholder="예: CIVIC 1.8 · FD1 · 2008년식"></label>
      <label class="f wide">차대번호<input id="s_vin" type="text" value="${esc(s.vin)}"></label>
      <label class="f wide">날씨 지역<input id="s_area" type="text" value="${esc((s.area || {}).name)}" placeholder="예: 성남"></label>
      <label class="f">위도<input id="s_lat" type="number" step="any" value="${esc((s.area || {}).lat)}"></label>
      <label class="f">경도<input id="s_lon" type="number" step="any" value="${esc((s.area || {}).lon)}"></label></div>
-     <div class="actions" style="margin-top:12px"><button class="btn primary" data-act="saveVehicle">저장</button></div></section>
-   <section><h2 class="sec">CSV 열 구성</h2><p class="hint" style="line-height:1.8">${L.REC_COLS.map(c => L.COL_KO[c]).join(' · ')}<br>내역은 「 | 」로 구분해요. 구분 값은 repair, insurance, estimate, 정비소유형 값은 honda, general이에요.</p></section>
+     <div class="actions mt"><button class="btn primary" data-act="saveVehicle">저장</button></div></section>
+   <section><h2 class="sec">CSV 열 구성</h2><p class="hint loose">${L.REC_COLS.map(c => L.COL_KO[c]).join(' · ')}<br>내역은 「 | 」로 구분해요. 구분 값은 repair, insurance, estimate, 정비소유형 값은 honda, general이에요.</p></section>
   </div></div>`;
   }
 
@@ -634,8 +635,8 @@
       else inp = `<input id="f_${x.k}" type="${x.t === 'date' ? 'date' : 'text'}" value="${esc(v || '')}">`;
       return `<label class="f ${x.w ? 'wide' : ''}">${x.l}${x.req ? ' *' : ''}${inp}</label>`;
     }).join('');
-    return `<section class="panel"><h3>${F.title} ${E.id ? '수정' : '추가'}</h3><div class="formgrid" style="margin-top:12px">${f}</div>
-    <div class="actions" style="margin-top:16px"><button class="btn primary" data-act="save">저장</button><button class="btn" data-act="cancel">취소</button>${E.id ? '<button class="btn danger" data-act="del" style="margin-left:auto">삭제</button>' : ''}</div>
+    return `<section class="panel"><h3>${F.title} ${E.id ? '수정' : '추가'}</h3><div class="formgrid mt">${f}</div>
+    <div class="actions mt"><button class="btn primary" data-act="save">저장</button><button class="btn" data-act="cancel">취소</button>${E.id ? '<button class="btn danger push" data-act="del">삭제</button>' : ''}</div>
     <div class="out" id="formMsg"></div></section>`;
   }
 
@@ -956,7 +957,7 @@
   }
   function bodyContent() {
     if (!D.records.length && !D.parts.length && !S.editing && S.tab !== 'data') {
-      return `<div class="empty"><b>아직 기록이 없어요</b>${ed('정비 이력 탭에서 첫 기록을 추가하거나, 데이터 탭에서 백업 파일을 불러오세요.<div class="actions" style="margin-top:12px"><button class="btn primary" data-act="new" data-type="record">정비 추가</button><button class="btn" data-act="tab" data-v="data">데이터 탭</button></div>')}</div>`;
+      return `<div class="empty"><b>아직 기록이 없어요</b>${ed('정비 이력 탭에서 첫 기록을 추가하거나, 데이터 탭에서 백업 파일을 불러오세요.<div class="actions mt"><button class="btn primary" data-act="new" data-type="record">정비 추가</button><button class="btn" data-act="tab" data-v="data">데이터 탭</button></div>')}</div>`;
     }
     return ({ home: homeHTML, parts: partsHTML, log: logHTML, fuel: fuelHTML, stats: statsHTML, data: dataHTML })[S.tab]();
   }
@@ -965,7 +966,7 @@
     renderTabs(); renderBar();
     if (!S.loading) loadWeather();
     if (S.loading) { $('#view').innerHTML = '<div class="empty">불러오는 중…</div>'; return; }
-    if (S.fatal) { $('#view').innerHTML = `<div class="empty"><b>${esc(S.fatal)}</b><div class="actions" style="margin-top:12px"><button class="btn" data-act="reload">다시 시도</button><button class="btn" data-act="cancelLogin">보기 모드로</button></div></div>`; return; }
+    if (S.fatal) { $('#view').innerHTML = `<div class="empty"><b>${esc(S.fatal)}</b><div class="actions mt"><button class="btn" data-act="reload">다시 시도</button><button class="btn" data-act="cancelLogin">보기 모드로</button></div></div>`; return; }
     if (S.login) { $('#view').innerHTML = loginHTML(); return; }
     if (S.quick && EDIT) { $('#view').innerHTML = quickHTML(); return; }
     if (S.editing) { $('#view').innerHTML = formHTML(); return; }
