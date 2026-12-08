@@ -5,7 +5,7 @@
 
   const API = (window.CIVIC_CONFIG && window.CIVIC_CONFIG.api) || '';
   const TOKEN_KEY = 'civic:token';
-  const CACHE_KEY = 'civic:sheet';
+  const CACHE_KEY = 'civic:public';
   const WANT_EDIT = /[?&]edit(=|&|$)/.test(location.search);
   const WANT_QUICK = /[?&]quick(=|&|$)/.test(location.search);
   let EDIT = false;
@@ -32,6 +32,7 @@
     d.settings = Object.assign(d.settings, raw.settings || {});
     return d;
   }
+  store.del('civic:sheet');
   function readCache() {
     try { const c = JSON.parse(store.get(CACHE_KEY)); return c && c.data ? c : null; } catch (e) { return null; }
   }
