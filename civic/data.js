@@ -413,36 +413,15 @@ window.CIVIC_DATA = {
       "insurer": "AXA",
       "start": "2026-07-11",
       "end": "2027-07-11",
-      "coverage": [
-        "대인Ⅰ",
-        "대인Ⅱ",
-        "대물",
-        "자손",
-        "무보험차상해",
-        "자차"
-      ],
-      "premium": 957370,
-      "payMethod": "일시납",
-      "terms": [
-        "기명피보험자 1인한정운전",
-        "긴급출동서비스확장(50km)",
-        "선할인마일리지(8,001~9,000km)",
-        "블랙박스",
-        "차량단독사고보장",
-        "대물배상 확대",
-        "보험대차운전중 사고보상추가"
-      ],
       "mileageStartKm": 259517,
       "mileageStartDate": "2026-07-22",
-      "mileageLimitKm": 9000,
-      "note": "긴급출동 이용 0회. 물적할증 기준금액 200만원."
+      "mileageLimitKm": 9000
     }
   ],
   "settings": {
     "plate": "31버7847",
     "model": "혼다 시빅 1.8 · FD1 · 2008년식",
-    "vin": "JHMFD16208S204802",
-    "area": { "name": "성남", "lat": 37.42, "lon": 127.13 },
+    "area": { "name": "성남", "lat": 37.4, "lon": 127.1 },
     "currentKm": 259517,
     "kmDate": "2026-07-22"
   }

@@ -55,7 +55,7 @@
   function dirtyKeys() { return KEYS.filter(k => JSON.stringify(D[k]) !== SYNC.snap[k]); }
 
   async function loadRemote() {
-    const r = await call('get');
+    const r = EDIT ? await call('get', { token: SYNC.token }) : await call('get');
     if (!r || !r.ok) throw new Error('get');
     SYNC.rev = r.rev;
     if (r.empty) {
@@ -66,7 +66,7 @@
     const nd = normalize(r.data);
     const changed = JSON.stringify(nd) !== JSON.stringify(D);
     D = nd; snapshot(); SYNC.ready = true;
-    store.set(CACHE_KEY, JSON.stringify({ rev: r.rev, t: Date.now(), data: r.data }));
+    if (!EDIT) store.set(CACHE_KEY, JSON.stringify({ rev: r.rev, t: Date.now(), data: r.data }));
     return changed;
   }
 
@@ -84,7 +84,6 @@
       SYNC.rev = r.rev;
       keys.forEach(k => { SYNC.snap[k] = snap[k]; });
       SYNC.status = 'saved';
-      store.set(CACHE_KEY, JSON.stringify({ rev: r.rev, t: Date.now(), data: D }));
     } else if (r.error === 'conflict') { SYNC.blocked = true; SYNC.status = 'conflict'; }
     else if (r.error === 'auth') { SYNC.blocked = true; SYNC.status = 'auth'; store.del(TOKEN_KEY); }
     else SYNC.status = 'error';
@@ -103,6 +102,9 @@
   const fmt = n => (n == null || isNaN(n)) ? '-' : Number(n).toLocaleString('ko-KR');
   const won = n => fmt(n) + '원';
   const man = n => Math.round(n / 10000).toLocaleString('ko-KR') + '만';
+  const MONEY = /\d{1,3}(,\d{3})+/;
+  const recItems = r => EDIT ? (r.items || []) : (r.items || []).map(i => i.replace(/\s*\([^()]*\d{1,3}(,\d{3})+[^()]*\)/g, '')).filter(i => !MONEY.test(i));
+  const recNote = r => EDIT ? (r.note || '') : (r.note || '').split(/(?<=\.)\s+/).filter(x => !MONEY.test(x)).join(' ');
   function today() { const t = new Date(); return new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())); }
   function todayStr() { return ymd(today()); }
   function curKm() {
@@ -301,7 +303,7 @@
     const total = repairs.reduce((a, r) => a + (r.amount || 0), 0);
     const round = `약 ${Math.round(total / 1e6) * 100}만원`;
     const dates = repairs.map(r => r.date).sort();
-    const cost = `<button class="big num total" data-act="total" data-exact="${won(total)}" data-round="${round}" aria-label="누적 정비비. 누르면 실제 금액과 어림값을 바꿔 보여요">${round}</button>
+    const cost = `${EDIT ? `<button class="big num total" data-act="total" data-exact="${won(total)}" data-round="${round}" aria-label="누적 정비비. 누르면 실제 금액과 어림값을 바꿔 보여요">${round}</button>` : `<div class="big num">${round}</div>`}
       <div class="meta">자비 정비 ${repairs.length}건${dates.length ? ` · <span class="num">${dates[0].slice(0, 4)}~${dates[dates.length - 1].slice(0, 4)}</span>` : ''}</div>`;
     const parts = `<div class="big num">${attn.length ? attn.length + '개' : '없음'}</div><div class="meta">교체 필요 ${cnt('over')} · 곧 교체 ${cnt('soon')}</div><div class="meta muted">기록 없음 ${cnt('none')} · 정상 ${cnt('ok')}</div>`;
 
@@ -364,7 +366,7 @@
       if (S.filter !== 'all' && r.kind !== S.filter) return false;
       if (S.shopf !== 'all' && r.shopType !== S.shopf) return false;
       if (q) {
-        const hay = (r.title + ' ' + r.shop + ' ' + (r.items || []).join(' ') + ' ' + (r.note || '') + ' ' + r.date).toLowerCase();
+        const hay = (r.title + ' ' + r.shop + ' ' + recItems(r).join(' ') + ' ' + recNote(r) + ' ' + r.date).toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -372,8 +374,8 @@
     if (!list.length) return `<div class="empty"><b>${D.records.length ? '조건에 맞는 기록이 없어요' : '아직 정비 기록이 없어요'}</b>${D.records.length ? '필터나 검색어를 바꿔 봐요.' : ed('정비 추가로 첫 기록을 남겨요.')}</div>`;
     return list.map(r => `<details class="rec ${r.kind === 'estimate' ? 'est' : ''}"><summary><div class="main"><div class="ttl">${esc(r.title)}</div>
       <div class="meta"><span class="date">${esc(r.date)}</span> · ${esc(r.shop)} · <span class="num">${fmt(r.km)}km</span></div></div>
-      <div class="end">${kindPill(r.kind)} ${shopPill(r.shopType)}<div class="num">${won(r.amount)}</div></div></summary>
-    <div class="rec-body">${(r.items && r.items.length) ? `<ul>${r.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}${r.note ? `<div class="hint">${esc(r.note)}</div>` : ''}
+      <div class="end">${kindPill(r.kind)} ${shopPill(r.shopType)}${ed(`<div class="num">${won(r.amount)}</div>`)}</div></summary>
+    <div class="rec-body">${recItems(r).length ? `<ul>${recItems(r).map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}${recNote(r) ? `<div class="hint">${esc(recNote(r))}</div>` : ''}
       ${ed(`<div class="actions"><button class="btn" data-act="edit" data-type="record" data-id="${esc(r.id)}">수정</button></div>`)}</div></details>`).join('');
   }
   function logHTML() {
@@ -387,9 +389,16 @@
   <section class="mt-sec"><h2 class="sec">종합검사 ${ed('<button class="btn ghost" data-act="new" data-type="insp">추가</button>')}</h2>
   ${insp.length ? insp.map(i => `<div class="row"><div class="main"><div class="ttl">${esc(i.result || '')} <span class="date">${esc(i.date)}</span></div><div class="meta"><span class="num">${fmt(i.km)}km</span> · 다음 검사일 <span class="num">${esc(i.nextDate || '-')}</span>${i.note ? '<br>' + esc(i.note) : ''}</div></div>${ed(`<div class="end"><button class="btn ghost" data-act="edit" data-type="insp" data-id="${esc(i.id)}">수정</button></div>`)}</div>`).join('') : '<p class="hint">검사 기록이 없어요.</p>'}</section>
   <section class="mt-sec"><h2 class="sec">자동차보험 ${ed('<button class="btn ghost" data-act="new" data-type="policy">추가</button>')}</h2>
-  ${pols.length ? pols.map(p => `<div class="row"><div class="main"><div class="ttl">${esc(p.insurer)} <span class="date">${esc(p.start || '')} ~ ${esc(p.end || '')}</span></div><div class="meta">${p.premium ? `보험료 <span class="num">${won(p.premium)}</span>${p.payMethod ? ' · ' + esc(p.payMethod) : ''}<br>` : ''}${(p.coverage || []).map(esc).join(' · ')}${p.note ? '<br>' + esc(p.note) : ''}</div></div>${ed(`<div class="end"><button class="btn ghost" data-act="edit" data-type="policy" data-id="${esc(p.id)}">수정</button></div>`)}</div>`).join('') : '<p class="hint">가입 기록이 없어요.</p>'}</section>`;
+  ${pols.length ? pols.map(p => `<div class="row"><div class="main"><div class="ttl">${esc(p.insurer)} <span class="date">${esc(p.start || '')} ~ ${esc(p.end || '')}</span></div>${policyMeta(p)}</div>${ed(`<div class="end"><button class="btn ghost" data-act="edit" data-type="policy" data-id="${esc(p.id)}">수정</button></div>`)}</div>`).join('') : '<p class="hint">가입 기록이 없어요.</p>'}</section>`;
   }
 
+  function policyMeta(p) {
+    const a = [];
+    if (p.premium) a.push(`보험료 <span class="num">${won(p.premium)}</span>${p.payMethod ? ' · ' + esc(p.payMethod) : ''}`);
+    if ((p.coverage || []).length) a.push(p.coverage.map(esc).join(' · '));
+    if (p.note) a.push(esc(p.note));
+    return a.length ? `<div class="meta">${a.join('<br>')}</div>` : '';
+  }
   function niceStep(v) {
     const p = Math.pow(10, Math.floor(Math.log10(v)));
     const n = v / p;
@@ -444,7 +453,7 @@
         bars += `<path class="bar" d="M${cx - bw / 2},${T + ih} V${top + r} Q${cx - bw / 2},${top} ${cx - bw / 2 + r},${top} H${cx + bw / 2 - r} Q${cx + bw / 2},${top} ${cx + bw / 2},${top + r} V${T + ih} Z"/><text class="vlab" x="${cx}" y="${top - 6}" text-anchor="middle">${man(x.sum)}</text>`;
       }
       bars += `<text class="tick" x="${cx}" y="${H - 8}" text-anchor="middle">${x.y}</text>`;
-      pts.push({ x: cx, y: top, html: `<b>${x.y}년</b><br>${won(x.sum)} · ${x.n}건` });
+      pts.push({ x: cx, y: top, html: `<b>${x.y}년</b><br>${EDIT ? won(x.sum) : '약 ' + man(x.sum) + '원'} · ${x.n}건` });
     });
     return { html: `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="연도별 정비비">${g}<line class="ax" x1="${Lm}" x2="${W - R}" y1="${T + ih}" y2="${T + ih}"/>${bars}</svg><div class="tip" hidden></div>`, pts, W };
   }
@@ -484,8 +493,8 @@
     return `<div class="bar-row"><label class="toggle"><input type="checkbox" id="incIns" ${S.incIns ? 'checked' : ''}> 보험 수리 포함</label><span class="hint">견적은 항상 제외</span></div>
   <div class="charts">
    <section><h2 class="sec">연도별 정비비</h2><div class="cbox" id="c1">${yc.html}</div></section>
-   <section><h2 class="sec">정비소별 정비비</h2><div class="legend"><span><i class="sw s1"></i>혼다 공식</span><span><i class="sw s2"></i>일반</span></div>
-     <div class="hbars">${d.shopList.length ? d.shopList.map(s => `<div class="hb" title="${esc(s.name)} · ${won(s.sum)} · ${s.n}건"><span class="nm">${esc(s.name)}</span><span class="tr"><b class="${s.type === 'general' ? 's2' : 's1'}" style="width:${(s.sum / maxS * 100).toFixed(1)}%"></b></span><span class="vl">${won(s.sum)}</span></div>`).join('') : '<p class="hint">표시할 지출이 없어요.</p>'}</div></section>
+   ${ed(`<section><h2 class="sec">정비소별 정비비</h2><div class="legend"><span><i class="sw s1"></i>혼다 공식</span><span><i class="sw s2"></i>일반</span></div>
+     <div class="hbars">${d.shopList.length ? d.shopList.map(s => `<div class="hb" title="${esc(s.name)} · ${won(s.sum)} · ${s.n}건"><span class="nm">${esc(s.name)}</span><span class="tr"><b class="${s.type === 'general' ? 's2' : 's1'}" style="width:${(s.sum / maxS * 100).toFixed(1)}%"></b></span><span class="vl">${won(s.sum)}</span></div>`).join('') : '<p class="hint">표시할 지출이 없어요.</p>'}</div></section>`)}
    <section><h2 class="sec">주행거리 추이 (km)</h2><div class="cbox" id="c2">${kc.html}</div>${perYear ? `<p class="hint">${perYear}</p>` : ''}</section>
   </div>`;
   }

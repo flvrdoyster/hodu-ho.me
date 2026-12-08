@@ -31,7 +31,7 @@ function revokeAll() {
 
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || 'get';
-  if (action === 'get') return out(snapshot());
+  if (action === 'get') return out(publicSnapshot());
   return out({ ok: false, error: 'action' });
 }
 
@@ -43,6 +43,7 @@ function doPost(e) {
     return out({ ok: false, error: 'json' });
   }
   try {
+    if (body.action === 'get') return out(authed(body.token) ? snapshot() : { ok: false, error: 'auth' });
     if (body.action === 'login') return out(login(body));
     if (body.action === 'check') return out(authed(body.token) ? { ok: true, sheetUrl: SpreadsheetApp.getActive().getUrl() } : { ok: false, error: 'auth' });
     if (body.action === 'logout') return out(logout(body.token));
@@ -235,6 +236,23 @@ function revOf(data) {
 function snapshot() {
   const data = readAll();
   return { ok: true, rev: revOf(data), empty: empty(data), data: data };
+}
+
+const PRIVATE_POLICY = ['premium', 'payMethod', 'coverage', 'terms', 'note'];
+
+function publicData(data) {
+  const pub = JSON.parse(JSON.stringify(data));
+  delete pub.settings.vin;
+  const a = pub.settings.area;
+  if (a) ['lat', 'lon'].forEach(k => { if (typeof a[k] === 'number') a[k] = Math.round(a[k] * 10) / 10; });
+  pub.policies.forEach(p => { PRIVATE_POLICY.forEach(k => { delete p[k]; }); });
+  return pub;
+}
+
+function publicSnapshot() {
+  const data = readAll();
+  const pub = publicData(data);
+  return { ok: true, rev: revOf(pub), empty: empty(data), data: pub };
 }
 
 function writeTab(t, items) {
