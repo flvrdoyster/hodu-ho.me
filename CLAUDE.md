@@ -26,14 +26,12 @@ index.html              → /wedding/ 으로 리다이렉트만 하는 진입점
 404.html                → 빈 폴백
 CNAME                   → hodu-ho.me
 wedding/
-  index.html            청첩장 본문 (섹션 11개)
+  index.html            청첩장 본문 (커버·갤러리·식전 영상·푸터. 식이 끝나 일시·장소·연락처·계좌·RSVP·방명록은 내림)
   style.css             전체 스타일 (단일 파일, @media 없음)
   script.js             전체 동작 (단일 IIFE, 의존성 없음)
   STYLE-GUIDE.md        ★ 디자인 시스템 정의서
-  apps-script.gs        RSVP·방명록 백엔드 (Google Apps Script, git으로 배포되지 않음)
   pre-ceremony.mp4      식전 영상 (서빙용 인코딩본. 원본·소스는 pre-ceremony/에 두고 gitignore)
-  assets/               SVG 일러스트 · 갤러리 이미지 · 영상 포스터
-  printable/            인쇄용 .ai 원본
+  assets/               SVG 일러스트 · 갤러리 이미지 · 영상 포스터 · 공유 썸네일
 scripts/process-gallery.sh   갤러리 이미지 일괄 변환 (macOS 전용, sips 사용)
 ```
 
@@ -50,13 +48,4 @@ python3 -m http.server 8080 -d wedding    # http://localhost:8080
 `word-break: keep-all`이 전역으로 걸려 있어 한글 라벨은 줄바꿈되지 않고 넘치므로, 가로 배치를 바꿀 때 특히 주의한다.
 
 > 헤드리스 브라우저로 전체 페이지를 한 번에 캡처하면 스크롤 리빌(IntersectionObserver)이 발동하지 않아
-> 달력·갤러리·RSVP가 빈 화면으로 찍힌다. 섹션별로 스크롤해서 확인할 것.
-
-## RSVP · 방명록
-
-`script.js`의 `APPS_SCRIPT_URL`이 Google Apps Script 웹앱을 호출한다.
-- 제출: `fetch` + `mode: 'no-cors'` (응답을 읽지 않는다)
-- 방명록 조회: JSONP (`callback=` 파라미터)
-- 이름 마스킹은 서버(`apps-script.gs`)에서 처리한다
-- 방명록 조회는 15초 제한이다. 실패하면 3초 뒤 한 번 더 시도하고, 그래도 실패하면 연결이 돌아올 때(`online` 이벤트) 다시 불러온다. 이미 떠 있는 목록은 실패해도 숨기지 않는다
-- 로컬·오프라인 환경에서는 네트워크 호출이 실패하고 방명록 섹션이 숨겨진 상태로 남는다 — 정상 동작이다
+> 갤러리가 빈 화면으로 찍힌다. 섹션별로 스크롤해서 확인할 것.
