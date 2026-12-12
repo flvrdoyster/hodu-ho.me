@@ -1084,6 +1084,16 @@
 
   initSp();
 
+  function inMap(t) {
+    return !!(t && t.closest && t.closest('.maplibregl-map'));
+  }
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
+    document.addEventListener(n, function (e) { if (!inMap(e.target)) e.preventDefault(); });
+  });
+  document.addEventListener('touchmove', function (e) {
+    if (e.touches.length > 1 && !inMap(e.target)) e.preventDefault();
+  }, { passive: false });
+
   function setStat(t) {
     mapStat = t;
     [].forEach.call(document.querySelectorAll('.mst'), function (p) { p.textContent = t; });
