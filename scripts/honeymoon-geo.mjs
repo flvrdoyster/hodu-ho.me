@@ -13,7 +13,7 @@ const RIVER_MIN_M = 800;
 const TOL_M = { sea: 40, green: 40, water: 40, roads: 50 };
 const GAP_M = 250;
 const HOOK_M = 100;
-const PARALLEL_M = 60;
+const BIN_M = 30;
 const ALIAS = { 'Rambla de Canaletes': 'La Rambla', 'Rambla dels Estudis': 'La Rambla', 'Rambla de Sant Josep': 'La Rambla', 'Rambla dels Caputxins': 'La Rambla', 'Rambla de Santa Mònica': 'La Rambla', 'Calle Gran Vía de Colón': 'Gran Vía de Colón' };
 const ROAD_CLASSES = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian)$/;
 
@@ -468,35 +468,44 @@ way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|resident
   };
   const roads = [];
   for (const g of groups.values()) {
-    const all = g.ways.map((w) => w.pts).sort((x, y) => lenOf(y) - lenOf(x));
-    const kept = [];
-    for (const pc of all) {
-      const dense = [];
-      for (let i = 0; i < pc.length - 1; i++) {
-        const n = Math.max(1, Math.ceil(dist(pc[i], pc[i + 1]) / 15));
-        for (let k = 0; k < n; k++) dense.push([pc[i][0] + ((pc[i + 1][0] - pc[i][0]) * k) / n, pc[i][1] + ((pc[i + 1][1] - pc[i][1]) * k) / n]);
+    const pts = [];
+    const ends = [];
+    for (const w of g.ways) {
+      const l = w.pts;
+      ends.push(l[0], l[l.length - 1]);
+      for (let i = 0; i < l.length - 1; i++) {
+        const n = Math.max(1, Math.ceil(dist(l[i], l[i + 1]) / 10));
+        for (let k = 0; k < n; k++) pts.push([l[i][0] + ((l[i + 1][0] - l[i][0]) * k) / n, l[i][1] + ((l[i + 1][1] - l[i][1]) * k) / n]);
       }
-      const near = dense.filter((pt) => kept.some((kp) => distToLine(pt, kp) < PARALLEL_M)).length;
-      if (near / dense.length > 0.5) continue;
-      kept.push(pc);
+      pts.push(l[l.length - 1]);
     }
     let axis = [0, 0], far = -1;
-    const ends = kept.flatMap((w) => [w[0], w[w.length - 1]]);
     for (const p1 of ends) for (const p2 of ends) {
       const d = dist(p1, p2);
       if (d > far) { far = d; axis = [(p2[0] - p1[0]) * pr.ky, (p2[1] - p1[1]) * pr.kx]; }
     }
     const am = Math.hypot(axis[0], axis[1]) || 1;
-    const proj = (pt) => (pt[0] * pr.ky * axis[0] + pt[1] * pr.kx * axis[1]) / am;
-    const ordered = kept.map((w) => (proj(w[w.length - 1]) >= proj(w[0]) ? w : w.slice().reverse()));
-    ordered.sort((x, y) => proj(x[0]) - proj(y[0]));
+    const ua = [axis[0] / am, axis[1] / am], un = [-ua[1], ua[0]];
+    const tr = pts.map((pt) => { const y = pt[0] * pr.ky, x = pt[1] * pr.kx; return [y * ua[0] + x * ua[1], y * un[0] + x * un[1]]; });
+    const bins = new Map();
+    for (const [t, o] of tr) {
+      const k = Math.floor(t / BIN_M);
+      if (!bins.has(k)) bins.set(k, { t: [], o: [] });
+      bins.get(k).t.push(t);
+      bins.get(k).o.push(o);
+    }
+    const center = [...bins.entries()].sort((x, y) => x[0] - y[0]).map(([, v]) => {
+      const os = v.o.slice().sort((x, y) => x - y);
+      const mid = os.slice(Math.floor(os.length / 4), Math.max(Math.floor(os.length / 4) + 1, Math.ceil((os.length * 3) / 4)));
+      const o = mid.reduce((x, y) => x + y, 0) / mid.length;
+      const t = v.t.reduce((x, y) => x + y, 0) / v.t.length;
+      return [(t * ua[0] + o * un[0]) / pr.ky, (t * ua[1] + o * un[1]) / pr.kx];
+    });
     const chains = [];
-    for (const w of ordered) {
+    for (const pt of center) {
       const run = chains[chains.length - 1];
-      if (run && dist(run[run.length - 1], w[0]) < GAP_M) {
-        if (proj(w[0]) < proj(run[run.length - 1]) - 20) continue;
-        chains[chains.length - 1] = run.concat(w);
-      } else chains.push(w);
+      if (run && dist(run[run.length - 1], pt) < GAP_M) run.push(pt);
+      else chains.push([pt]);
     }
     let top = null;
     for (const chain of chains)
