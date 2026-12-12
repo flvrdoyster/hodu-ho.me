@@ -828,6 +828,130 @@
     if (state.tab === 'today' && D) draw(true);
   }, 60000);
 
+  var PH = window.HONEYMOON_PHRASES || [];
+  var spBtn, spEl, bigEl, lv = 0, playing = null, playTimer = 0;
+
+  function phHTML() {
+    var out = '', g = '', i;
+    for (i = 0; i < PH.length; i++) {
+      var p = PH[i];
+      if (p.group !== g) { g = p.group; out += '<h3 class="sp-g">' + esc(g) + '</h3>'; }
+      out += '<div class="sp-r" data-i="' + i + '"><button type="button" class="sp-s" data-say="' + i + '"><span class="es">' + esc(p.es) + '</span><span class="sp-now">재생 중</span><span class="ko">' + esc(p.ko) + '</span><span class="mn">' + esc(p.meaning) + '</span></button><button type="button" class="sp-b" data-big="' + i + '" aria-label="크게 보기">크게</button></div>';
+    }
+    return out;
+  }
+
+  function mark(i) {
+    playing = i;
+    var rows = spEl.querySelectorAll('.sp-r');
+    Array.prototype.forEach.call(rows, function (r) { r.classList.toggle('pl', i !== null && +r.dataset.i === i); });
+  }
+
+  function stopSay() {
+    clearTimeout(playTimer);
+    if (window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch (e) {}
+    mark(null);
+  }
+
+  function say(i) {
+    var ss = window.speechSynthesis, p = PH[i];
+    if (!ss || !p || !window.SpeechSynthesisUtterance) return;
+    if (playing === i) { stopSay(); return; }
+    stopSay();
+    var lang = p.lang || 'es-ES', u = new window.SpeechSynthesisUtterance(p.es);
+    u.lang = lang;
+    var vs = ss.getVoices ? ss.getVoices() : [], v = null, base = lang.slice(0, 2).toLowerCase();
+    vs.forEach(function (x) {
+      var l = String(x.lang).replace('_', '-').toLowerCase();
+      if (!v && l === lang.toLowerCase()) v = x;
+    });
+    if (!v && lang !== 'es-ES') {
+      vs.forEach(function (x) { if (!v && String(x.lang).slice(0, 2).toLowerCase() === base) v = x; });
+      if (!v) {
+        u.lang = 'es-ES';
+        vs.forEach(function (x) { if (!v && String(x.lang).replace('_', '-').toLowerCase() === 'es-es') v = x; });
+      }
+    }
+    if (v) try { u.voice = v; } catch (e) {}
+    var done = function () { if (playing === i) mark(null); clearTimeout(playTimer); };
+    u.onend = done;
+    u.onerror = done;
+    mark(i);
+    playTimer = setTimeout(done, 9000);
+    try { ss.speak(u); } catch (e) { done(); }
+  }
+
+  function applyLv(n) {
+    lv = n;
+    spEl.classList.toggle('on', n >= 1);
+    bigEl.classList.toggle('on', n >= 2);
+    document.body.classList.toggle('lock', n >= 1);
+    spEl.setAttribute('aria-hidden', n >= 1 ? 'false' : 'true');
+    bigEl.setAttribute('aria-hidden', n >= 2 ? 'false' : 'true');
+    if (n === 0) stopSay();
+    if (n >= 1) spBtn.setAttribute('tabindex', '-1'); else spBtn.removeAttribute('tabindex');
+  }
+  function openSp() {
+    if (lv) return;
+    history.pushState({ sp: 1 }, '');
+    applyLv(1);
+    spEl.querySelector('.sp-l').scrollTop = 0;
+    spEl.querySelector('.sp-x').focus();
+  }
+  function openBig(i) {
+    var p = PH[i];
+    if (!p || lv !== 1) return;
+    stopSay();
+    bigEl.querySelector('.big-es').textContent = p.es;
+    bigEl.querySelector('.big-ko').textContent = p.meaning;
+    history.pushState({ sp: 2 }, '');
+    applyLv(2);
+    bigEl.focus();
+  }
+  function closeSp() {
+    if (lv) history.back();
+  }
+
+  function initSp() {
+    if (!PH.length) return;
+    if (history.state && history.state.sp) history.replaceState(null, '');
+    spBtn = document.createElement('button');
+    spBtn.type = 'button';
+    spBtn.id = 'spb';
+    spBtn.textContent = 'Hola';
+    spBtn.setAttribute('aria-label', '바로 쓰는 스페인어');
+    spEl = document.createElement('div');
+    spEl.id = 'sp';
+    spEl.setAttribute('aria-hidden', 'true');
+    spEl.innerHTML = '<div class="sp-bg" data-close="1"></div><div class="sp-pn" role="dialog" aria-modal="true" aria-label="바로 쓰는 스페인어"><div class="sp-h"><h2>바로 쓰는 스페인어</h2><button type="button" class="sp-x" data-close="1">닫기</button></div><div class="sp-l">' + phHTML() + '</div></div>';
+    bigEl = document.createElement('button');
+    bigEl.type = 'button';
+    bigEl.id = 'big';
+    bigEl.setAttribute('aria-hidden', 'true');
+    bigEl.innerHTML = '<span class="big-es"></span><span class="big-ko"></span><span class="big-hint">화면을 누르면 닫혀요</span>';
+    document.body.appendChild(spBtn);
+    document.body.appendChild(spEl);
+    document.body.appendChild(bigEl);
+    spBtn.addEventListener('click', openSp);
+    spEl.addEventListener('click', function (e) {
+      if (e.target.closest('[data-close]')) { closeSp(); return; }
+      var b = e.target.closest('[data-big]');
+      if (b) { openBig(+b.dataset.big); return; }
+      var s = e.target.closest('[data-say]');
+      if (s) say(+s.dataset.say);
+    });
+    bigEl.addEventListener('click', closeSp);
+    window.addEventListener('popstate', function () {
+      applyLv(history.state && history.state.sp ? history.state.sp : 0);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && lv) closeSp();
+    });
+    if (window.speechSynthesis && window.speechSynthesis.getVoices) window.speechSynthesis.getVoices();
+  }
+
+  initSp();
+
   if (window.HoneymoonLoad) window.HoneymoonLoad(render);
   else if (window.HONEYMOON_DATA) render(window.HONEYMOON_DATA);
 })();
