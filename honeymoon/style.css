@@ -117,7 +117,6 @@ svg.map{display:block;background:var(--white)}
 .ckl .bx{flex:none;width:24px;height:24px;border:2px solid var(--ink);display:grid;place-items:center;font-size:15px;font-weight:800;color:#fff;line-height:1}
 .ckl li.on .bx{background:var(--ink)}
 
-#spb{position:fixed;right:12px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:19;min-width:60px;min-height:44px;padding:0 14px;background:var(--bg);border:2px solid var(--ink);font-size:17px;font-weight:800;cursor:pointer}
 body.lock{overflow:hidden}
 #sp{position:fixed;inset:0;z-index:40;visibility:hidden;transition:visibility 0s .25s}
 #sp.on{visibility:visible;transition:visibility 0s}
@@ -144,3 +143,10 @@ body.lock{overflow:hidden}
 .big-es{font-size:clamp(40px,13vw,72px);line-height:1.15;font-weight:800;letter-spacing:-.02em;word-break:normal;overflow-wrap:break-word;max-width:100%}
 .big-ko{margin-top:20px;font-size:18px;color:var(--mute)}
 .big-hint{position:absolute;left:24px;right:24px;bottom:calc(24px + env(safe-area-inset-bottom));font-size:15px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+
+.map .gs{fill:#BFD3DE;stroke:none}
+.map .gg{fill:#CFDCC6;stroke:none}
+.map .gro{fill:none;stroke:#CFCCC1;stroke-linecap:round;stroke-linejoin:round}
+.map .gri{fill:none;stroke:#BFD3DE;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.map .att{font-size:15px;fill:var(--dim);font-family:inherit;paint-order:stroke;stroke:var(--white);stroke-width:3px;stroke-linejoin:round}
+nav button{flex:1;min-height:56px;display:flex;align-items:center;justify-content:center;border:0;border-left:1px solid var(--line);background:none;font-size:17px;font-weight:500;color:var(--mute);cursor:pointer}

@@ -87,9 +87,13 @@
 
 장소 목록(지도 링크)과 읽기 전용 체크리스트.
 
+### 약도 지형
+
+`geo.js`(`window.HONEYMOON_GEO`)를 `script.js` 앞에서 읽어 약도 점·선 아래에 바다·녹지·호수·큰길·강을 그린다(진하기 한 가지로 고정, 동네 이름 `labels`는 그리지 않고 데이터만 둔다). 도시는 약도의 도시(바르셀로나·그라나다·마드리드)로 정하고, 데이터가 없으면 지형 없이 그린다. 오른쪽 아래 `© OpenStreetMap` 표기가 붙는다. 값은 `STYLE-GUIDE.md` 약도 지형 배경 절.
+
 ### 바로 쓰는 스페인어
 
-`phrases.js`의 `window.HONEYMOON_PHRASES`(`group, es, ko, meaning, lang?`)를 앱에 고정해 둔다. 오른쪽 아래 `Hola` 버튼이 시트를 열고, 줄을 누르면 `speechSynthesis`로 읽는다(`es-ES`, 카탈루냐어 줄은 `ca-ES` 음성이 있으면 그것, 없으면 `es-ES`). 음성 API가 없으면 글자만 보인다. `크게`는 전체 화면 보기. 시트·크게 보기는 history 항목을 하나씩 쌓아 뒤로 가기로 닫힌다. 규칙은 `STYLE-GUIDE.md` 레이어 절.
+`phrases.js`의 `window.HONEYMOON_PHRASES`(`group, es, ko, meaning, lang?`)를 앱에 고정해 둔다. 하단 탭 바 오른쪽 끝 `Hola` 칸이 시트를 열고, 줄을 누르면 `speechSynthesis`로 읽는다(`es-ES`, 카탈루냐어 줄은 `ca-ES` 음성이 있으면 그것, 없으면 `es-ES`). 음성 API가 없으면 글자만 보인다. `크게`는 전체 화면 보기. 시트·크게 보기는 history 항목을 하나씩 쌓아 뒤로 가기로 닫힌다. 규칙은 `STYLE-GUIDE.md` 레이어 절.
 
 ### 확인한 것
 
@@ -137,3 +141,30 @@ Playwright `file://`, 375·420px, 높이 812px. 1~8일차 약도의 번호·이�
 - 라마로호텔 바르셀로나 예약처는 원문 "트립비토즈/트립닷컴(막날 것만)"을 첫 2박 트립비토즈, 마지막 1박 트립닷컴으로 읽었다.
 - 12/19 부엘링 예약처는 마이트립, 12/22 부엘링은 부엘링(원문에 예약처 표기가 없어 항공사로 둠). 시르쿨로 그란비아는 원문에 예약처가 없어 비워 뒀다.
 - 마이트립 `vendorUrl`(mytrip.com)은 웹 검색으로 서비스 존재만 확인했고 원문이 가리키는 곳인지는 확정하지 못했다.
+
+## 지형 데이터 (`geo.js`)
+
+- 하루 동선 약도의 배경용 정적 데이터다. `window.HONEYMOON_GEO = {barcelona|granada|madrid: {...}, attribution}`. 지도 타일은 쓰지 않고, 오프라인에서도 보인다.
+- 출처는 OpenStreetMap(Overpass API)이다. 라이선스는 ODbL이고, 화면 어딘가에 `attribution`("© OpenStreetMap contributors")을 표기해야 한다.
+- 도시별 키: `bbox [남,서,북,동]`, `sea`·`green`·`water`(폴리곤 `[[[lat,lng],...], ...]`, 첫 링이 외곽·나머지는 구멍), `rivers`(`{name, line}`), `roads`(`{name, rank, line}`), `labels`(`{name, ko, lat, lng}`).
+- `bbox`: `data.js`의 `schedule`·`bookings`·`places` 좌표 중 공항·인천(`mapQuery`에 Airport·Incheon)을 뺀 점의 범위를 짧은 변의 25%(최소 600m)만큼 사방으로 늘린 것이다.
+- 레이어 기준
+  - `sea`: 바르셀로나만. `natural=coastline`을 bbox 가장자리와 이어 닫는다(진행 방향 오른쪽이 바다).
+  - `green`: `leisure=park`, `landuse=forest|grass|recreation_ground`, `natural=wood` 중 12ha 이상, 도시당 큰 순서로 5개까지.
+  - `water`·`rivers`: `natural=water` 면 15ha 이상, 이름 있는 `waterway=river|stream` 선 중 bbox 안 길이 800m 이상.
+  - `roads`: 도시 정체성 있는 큰길만 이름으로 고른다(스크립트의 `keyRoads`). 길 이름 하나에 선 하나(`line` 하나)이고 `rank`는 모두 1이다. 만드는 순서:
+    1. 같은 이름의 OSM 조각 중 이미 남긴 조각과 60m 안에서 나란한 것(양방향 차도)을 뺀다.
+    2. 조각을 길의 주방향(가장 먼 두 끝점)으로 정렬해 앞 조각 끝에서 250m 안이면 직선으로 잇는다. 250m가 넘는 틈은 사슬을 끊고, 뒤로 20m 넘게 되돌아가는 조각은 버린다.
+    3. bbox로 자른 뒤 가장 긴 사슬 하나만 남긴다.
+    4. 끝에서 100m 이내로 꺾여 되돌아오는 갈고리를 자르고, 허용오차 50m로 단순화한다. 300m보다 짧은 길은 뺀다.
+  - 틈을 잇는 직선과 단순화 때문에 선은 실제 길에서 최대 50m쯤 벗어날 수 있다. OSM에서 이름이 끊긴 구간(바르셀로나 Gran Via·Diagonal의 북동쪽 끝 등)은 선이 거기서 멈춘다.
+  - `labels`: `place=neighbourhood|quarter|suburb` 중 스크립트에 적은 동네만. `ko`는 OSM `name:ko`가 있으면 그것, 없으면 스크립트에 적은 한글 표기다.
+- 좌표는 소수 5자리, Douglas–Peucker 허용오차 40m(지형)·50m(길)다. 대략적인 모양만 필요해서 크게 잡았다.
+- 재생성: Node 18 이상에서 레포 루트에 다음을 실행한다. 도시당 Overpass 요청 2번, 응답은 임시 폴더(`GEO_CACHE`로 바꿀 수 있음)에 캐시한다. 캐시를 지우면 다시 받는다.
+
+```bash
+node scripts/honeymoon-geo.mjs
+node scripts/honeymoon-geo.mjs --candidates
+```
+
+- 두 번째는 동네 후보 이름을 함께 출력한다. 좌표·일정이 바뀌어 bbox가 달라지면 캐시를 지우고 다시 돌린다.

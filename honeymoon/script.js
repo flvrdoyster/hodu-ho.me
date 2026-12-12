@@ -8,6 +8,7 @@
   var MAX_CITY_KM = 60;
   var R = 15;
   var RS = 9;
+  var GEOKEY = { '바르셀로나': 'barcelona', '그라나다': 'granada', '마드리드': 'madrid' };
   var KIND = { flight: '항공', train: '열차', hotel: '호텔', ticket: '티켓', tour: '투어' };
   var CITIES = [
     { name: '바르셀로나', lat: 41.3874, lng: 2.17 },
@@ -305,6 +306,8 @@
     return n;
   }
 
+  var ATTW = textW('© OpenStreetMap') + 4;
+
   function layout(seg, W) {
     var gaps = [8, 16, 26, 36], pads = [44, 62, 80, 98], best = null, cur = null, g, p, st;
     for (g = 0; g < gaps.length; g++) for (p = 0; p < pads.length; p++) {
@@ -348,6 +351,7 @@
     var H = Math.max(300, Math.min(400, Math.round((W - 2 * padX) * bh / bw + padT + padB)));
     var scale = Math.min((W - 2 * padX) / bw, (H - padT - padB) / bh);
     var cx = (minx + maxx) / 2, cy = (miny + maxy) / 2, oy = padT + (H - padT - padB) / 2;
+    seg.P = { lat0: lat0, lon0: lon0, cs: cs, cx: cx, cy: cy, oy: oy, scale: scale };
     nodes.forEach(function (s) {
       s.x = W / 2 + (s.kx - cx) * scale;
       s.y = oy + (s.ky - cy) * scale;
@@ -378,7 +382,8 @@
     near.forEach(function (s) { obst.push({ x: s.bx - s.rad, y: s.by - s.rad, w: 2 * s.rad, h: 2 * s.rad }); });
     var barKm = niceKm((W * 0.3) / scale);
     var barPx = barKm * scale;
-    var fixed = [{ x: 6, y: H - 34, w: barPx + 64, h: 30 }, { x: W - 44, y: 6, w: 40, h: 50 }];
+    var fixed = [{ x: 6, y: H - 34, w: barPx + 64, h: 30 }, { x: W - 44, y: 6, w: 40, h: 50 }, { x: W - 8 - ATTW, y: H - 28, w: ATTW + 4, h: 24 }];
+    seg.fixed = fixed;
     seg.W = W; seg.H = H; seg.scale = scale; seg.barKm = barKm; seg.barPx = barPx;
     var m = R + 6, nearLines = [];
     for (i = 1; i < nodes.length; i++) {
@@ -484,10 +489,50 @@
     return stat;
   }
 
+  function geoSVG(seg, W, H) {
+    var G = window.HONEYMOON_GEO, key = GEOKEY[seg.city.name], c = G && key && G[key], P = seg.P;
+    if (!c || !P) return '';
+    function pr(p) {
+      return [W / 2 + ((p[1] - P.lon0) * P.cs * 111.32 - P.cx) * P.scale, P.oy + ((P.lat0 - p[0]) * 110.574 - P.cy) * P.scale];
+    }
+    function path(pts, close) {
+      var xs = [], ys = [], d = '';
+      pts.forEach(function (p, i) {
+        var q = pr(p);
+        xs.push(q[0]); ys.push(q[1]);
+        d += (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1);
+      });
+      return { d: d + (close ? 'Z' : ''), x0: Math.min.apply(null, xs), x1: Math.max.apply(null, xs), y0: Math.min.apply(null, ys), y1: Math.max.apply(null, ys) };
+    }
+    function seen(o) { return o.x1 > -10 && o.x0 < W + 10 && o.y1 > -10 && o.y0 < H + 10; }
+    function polys(list) {
+      var d = '';
+      (list || []).forEach(function (poly) {
+        var outer = path(poly[0], true);
+        if (!seen(outer)) return;
+        d += outer.d;
+        poly.slice(1).forEach(function (r) { d += path(r, true).d; });
+      });
+      return d;
+    }
+    function lines(list) {
+      var d = '';
+      (list || []).forEach(function (l) {
+        var o = path(l.line, false);
+        if (seen(o)) d += o.d;
+      });
+      return d;
+    }
+    var rw = Math.max(6, Math.min(14, P.scale * 0.045)).toFixed(1);
+    var out = '<g class="geo"><path class="gs" fill-rule="evenodd" d="' + polys(c.sea) + '"/><path class="gg" fill-rule="evenodd" d="' + polys(c.green) + '"/><path class="gs" fill-rule="evenodd" d="' + polys(c.water) + '"/><path class="gro" style="stroke-width:' + rw + 'px" d="' + lines(c.roads) + '"/><path class="gri" d="' + lines(c.rivers) + '"/></g>';
+    return out + '<text class="att" x="' + (W - 8) + '" y="' + (H - 10) + '" text-anchor="end">© OpenStreetMap</text>';
+  }
+
   function mapSVG(seg, sel) {
     var W = Math.min(480, window.innerWidth || 375);
     if (!layout(seg, W)) return '';
     var H = seg.H, out = '<svg class="map" viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img" aria-label="' + esc(seg.city.name) + ' 약도">';
+    out += geoSVG(seg, W, H);
     var nodes = (seg.start ? [seg.start] : []).concat(seg.stops), i, lines = '', heads = '';
     for (i = 1; i < nodes.length; i++) {
       var a = nodes[i - 1], b = nodes[i];
@@ -744,7 +789,7 @@
     app.innerHTML = (state.offline ? '<div class="off">오프라인 — 마지막으로 받은 일정</div>' : '') + html;
     nav.innerHTML = '<div>' + TABS.map(function (t) {
       return '<a href="#' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</a>';
-    }).join('') + '</div>';
+    }).join('') + '<button type="button" id="hola">Hola</button></div>';
     if (state.focus) {
       var el = app.querySelector('[data-id="' + state.focus.replace(/"/g, '') + '"]');
       state.focus = '';
@@ -829,7 +874,7 @@
   }, 60000);
 
   var PH = window.HONEYMOON_PHRASES || [];
-  var spBtn, spEl, bigEl, lv = 0, playing = null, playTimer = 0;
+  var spEl, bigEl, lv = 0, playing = null, playTimer = 0;
 
   function phHTML() {
     var out = '', g = '', i;
@@ -889,7 +934,6 @@
     spEl.setAttribute('aria-hidden', n >= 1 ? 'false' : 'true');
     bigEl.setAttribute('aria-hidden', n >= 2 ? 'false' : 'true');
     if (n === 0) stopSay();
-    if (n >= 1) spBtn.setAttribute('tabindex', '-1'); else spBtn.removeAttribute('tabindex');
   }
   function openSp() {
     if (lv) return;
@@ -915,11 +959,6 @@
   function initSp() {
     if (!PH.length) return;
     if (history.state && history.state.sp) history.replaceState(null, '');
-    spBtn = document.createElement('button');
-    spBtn.type = 'button';
-    spBtn.id = 'spb';
-    spBtn.textContent = 'Hola';
-    spBtn.setAttribute('aria-label', '바로 쓰는 스페인어');
     spEl = document.createElement('div');
     spEl.id = 'sp';
     spEl.setAttribute('aria-hidden', 'true');
@@ -929,10 +968,11 @@
     bigEl.id = 'big';
     bigEl.setAttribute('aria-hidden', 'true');
     bigEl.innerHTML = '<span class="big-es"></span><span class="big-ko"></span><span class="big-hint">화면을 누르면 닫혀요</span>';
-    document.body.appendChild(spBtn);
     document.body.appendChild(spEl);
     document.body.appendChild(bigEl);
-    spBtn.addEventListener('click', openSp);
+    nav.addEventListener('click', function (e) {
+      if (e.target.closest('#hola')) openSp();
+    });
     spEl.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) { closeSp(); return; }
       var b = e.target.closest('[data-big]');
