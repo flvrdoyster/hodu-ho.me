@@ -59,7 +59,7 @@
 
 ### 파일
 
-`index.html`(껍데기·하단 탭), `style.css`, `script.js`(단일 IIFE). 디자인은 `STYLE-GUIDE.md`. 시안은 `_drafts/`에 남겨 둔다(v2/c가 채택안).
+`index.html`(껍데기·하단 탭), `style.css`, `script.js`(단일 IIFE), `daymap.js`(하루 지도 배치·마커). 디자인은 `STYLE-GUIDE.md`. 시안은 `_drafts/`에 남겨 둔다(v2/c가 채택안).
 
 ### 구성
 
@@ -87,7 +87,17 @@
 
 장소 목록(지도 링크)과 읽기 전용 체크리스트.
 
-### 약도 지형
+### 벡터 지도(약도 자리)
+
+- 일정·오늘 탭의 약도 자리(`.mv`)에 먼저 SVG 약도를 두고, `daymap.js`가 MapLibre 지도를 만들어 준비되면(load) 지도로 바꿔 보인다. 지도를 못 만들면(WebGL 없음, 스타일·타일 읽기 실패) SVG 약도가 그대로 남는다. SVG 코드와 `geo.js`는 폴백으로 유지한다.
+- 라이브러리(`vendor/`)와 `map/map.js`는 첫 지도를 만들 때 동적으로 읽는다. 첫 화면은 이를 기다리지 않는다.
+- 도시는 그날 점이 속한 도시 중심(SVG와 같은 3개)으로 고른다. 점·선·시작점·출발 합치기·도시 밖 점(8km 넘으면 지도에서 빼고 가장자리 상자 `BCN 공항 ↙ 13km`)·인천 제외는 SVG의 `build`/`layoutP` 결과를 그대로 쓴다. 지도 범위는 도시별 bbox(`map/…` 타일 범위와 같은 값, `daymap.js`의 `BOX`)를 `maxBounds`로 걸고, 지도 박스 크기에 맞춰 그 범위를 꽉 채우는 최소 줌을 계산해(`setMinZoom`, 박스 크기가 바뀌면 다시) 어떤 축소·이동에서도 범위 밖이 보이지 않는다. 일정 점은 bbox 가장자리에서 모두 1.8km 이상 안쪽이다.
+- 번호 원은 화면 좌표에서 서로 8px 이상 떨어지게 밀어내고(실제 위치는 작은 점과 가는 선), 이름은 SVG와 같은 규칙(원에서 5px, 8방향, 전체→136px→76px 순 줄임)으로 줌이 바뀔 때마다 다시 배치한다. 이름을 누르면 구글맵 링크가 열리고, 번호 원을 누르면 해당 일정 행으로 이동한다(행에 구글맵 링크).
+- 손가락 한 개 드래그는 페이지 스크롤, 두 손가락은 지도 이동·확대(`cooperativeGestures`, 안내 문구 한국어). 확대·축소 버튼 44px.
+- 지도 색은 `scripts/honeymoon-map-style.mjs`의 `recolor`가 `style.json`에 적용한다(기존 파일에는 `--recolor map/style.json`). POI·번지·동네·국가 라벨과 경계선은 뺐다.
+- 앱 진입 때 서비스 워커를 등록하고 세 도시 지도를 자동으로 받는다(와이파이 여부와 상관없음, 합계 약 10MB). 저장 상태는 오늘·일정 탭 맨 아래 작은 한 줄(`지도 저장 중 n/3` · `지도 저장됨` · `지도 저장 안 됨`). 못 받았으면 다음 진입 때 다시 받는다.
+
+### 약도 지형 (SVG 폴백)
 
 `geo.js`(`window.HONEYMOON_GEO`)를 `script.js` 앞에서 읽어 약도 점·선 아래에 바다·녹지·호수·큰길·강을 그린다(진하기 한 가지로 고정, 동네 이름 `labels`는 그리지 않고 데이터만 둔다). 도시는 약도의 도시(바르셀로나·그라나다·마드리드)로 정하고, 데이터가 없으면 지형 없이 그린다. 오른쪽 아래 `© OpenStreetMap` 표기가 붙는다. 값은 `STYLE-GUIDE.md` 약도 지형 배경 절.
 
@@ -97,7 +107,9 @@
 
 ### 확인한 것
 
-Playwright `file://`, 375·420px, 높이 812px. 1~8일차 약도의 번호·이름·상자 겹침 0, 본문 글자 15px 미만 0, 가로 넘침 0. 오늘 탭 5상태(D-3, 출국 당일, `12-18T08:40`, `12-24T07:00`, 종료 후)·탭 이동·날짜 이동·예약 점프와 뒤로 가기·스크롤 연동·오프라인 재렌더 유지, JS 오류 없음.
+Playwright `file://`(SVG 약도), 375·420px, 높이 812px. 1~8일차 약도의 번호·이름·상자 겹침 0, 본문 글자 15px 미만 0, 가로 넘침 0. 오늘 탭 5상태(D-3, 출국 당일, `12-18T08:40`, `12-24T07:00`, 종료 후)·탭 이동·날짜 이동·예약 점프와 뒤로 가기·스크롤 연동·오프라인 재렌더 유지, JS 오류 없음.
+
+벡터 지도: `localhost:1217`, 375·420px, 12/18·12/19·12/21·12/22. 번호·이름·상자 겹침 0, 말줄임 0, 지도 밖으로 나간 요소 0, 오프라인 새로고침 후에도 지도와 저장 상태 유지. WebGL을 끄면 SVG 약도가 보이고 JS 오류가 없다.
 
 ## 데이터 구조 (`data.js`)
 
@@ -153,11 +165,11 @@ Playwright `file://`, 375·420px, 높이 812px. 1~8일차 약도의 번호·이�
   - `green`: `leisure=park`, `landuse=forest|grass|recreation_ground`, `natural=wood` 중 12ha 이상, 도시당 큰 순서로 5개까지.
   - `water`·`rivers`: `natural=water` 면 15ha 이상, 이름 있는 `waterway=river|stream` 선 중 bbox 안 길이 800m 이상.
   - `roads`: 도시 정체성 있는 큰길만 이름으로 고른다(스크립트의 `keyRoads`). 길 이름 하나에 선 하나(`line` 하나)이고 `rank`는 모두 1이다. 만드는 순서:
-    1. 같은 이름의 OSM 조각 중 이미 남긴 조각과 60m 안에서 나란한 것(양방향 차도)을 뺀다.
-    2. 조각을 길의 주방향(가장 먼 두 끝점)으로 정렬해 앞 조각 끝에서 250m 안이면 직선으로 잇는다. 250m가 넘는 틈은 사슬을 끊고, 뒤로 20m 넘게 되돌아가는 조각은 버린다.
-    3. bbox로 자른 뒤 가장 긴 사슬 하나만 남긴다.
+    1. 같은 이름의 모든 OSM 조각을 10m 간격 점으로 펼친다.
+    2. 길의 주방향(가장 먼 두 끝점)을 축으로 삼아 30m 구간으로 나누고, 구간마다 가운데 절반 점의 평균 위치를 잡는다. 양방향 차도는 두 차도의 한가운데 한 점이 되고, 조각이 끊긴 곳도 이어진다.
+    3. 구간 점을 순서대로 잇고, 이웃 점 사이가 250m 넘으면 사슬을 끊는다. bbox로 자른 뒤 가장 긴 사슬 하나만 남긴다.
     4. 끝에서 100m 이내로 꺾여 되돌아오는 갈고리를 자르고, 허용오차 50m로 단순화한다. 300m보다 짧은 길은 뺀다.
-  - 틈을 잇는 직선과 단순화 때문에 선은 실제 길에서 최대 50m쯤 벗어날 수 있다. OSM에서 이름이 끊긴 구간(바르셀로나 Gran Via·Diagonal의 북동쪽 끝 등)은 선이 거기서 멈춘다.
+  - 선은 실제 길의 중심선 근처를 지나지만 단순화로 최대 50m쯤 벗어날 수 있다. 이름이 다른 구간(마드리드 Paseo del Prado와 Recoletos 사이 등)은 선이 거기서 끊긴다. 길이 크게 굽은 곳은 축 방향 구간화 때문에 모양이 무뎌진다.
   - `labels`: `place=neighbourhood|quarter|suburb` 중 스크립트에 적은 동네만. `ko`는 OSM `name:ko`가 있으면 그것, 없으면 스크립트에 적은 한글 표기다.
 - 좌표는 소수 5자리, Douglas–Peucker 허용오차 40m(지형)·50m(길)다. 대략적인 모양만 필요해서 크게 잡았다.
 - 재생성: Node 18 이상에서 레포 루트에 다음을 실행한다. 도시당 Overpass 요청 2번, 응답은 임시 폴더(`GEO_CACHE`로 바꿀 수 있음)에 캐시한다. 캐시를 지우면 다시 받는다.
@@ -168,3 +180,45 @@ node scripts/honeymoon-geo.mjs --candidates
 ```
 
 - 두 번째는 동네 후보 이름을 함께 출력한다. 좌표·일정이 바뀌어 bbox가 달라지면 캐시를 지우고 다시 돌린다.
+
+## 오프라인 지도
+
+### 출처·라이선스
+
+- 타일: Protomaps 기본맵 일일 빌드(`build.protomaps.com`, 2026-12-12 빌드)에서 `pmtiles extract`(go-pmtiles v1.31.2). 데이터는 © OpenStreetMap contributors(ODbL), 기본맵 스키마·스타일은 Protomaps. 표기는 지도 우하단 attribution에 들어 있다.
+- 라이브러리: MapLibre GL JS 5.24.1(BSD-3), pmtiles JS 4.5.0(BSD-3). `vendor/`에 dist와 라이선스 파일을 두고 CDN은 쓰지 않는다.
+- 스타일: `@protomaps/basemaps` 5.7.2의 light flavor, 라벨 언어 `es`(현지어). 글리프(Noto Sans Regular·Medium·Italic, 0-255·256-511·8192-8447)와 스프라이트(`light`)는 `protomaps/basemaps-assets`에서 가져와 `map/`에 둔다.
+
+### 범위·크기
+
+| 도시 | bbox (경도, 위도) | 크기 |
+|---|---|---|
+| barcelona | 2.128,41.361 ~ 2.217,41.433 | 4.4MB |
+| granada | -3.634,37.158 ~ -3.563,37.200 | 2.8MB |
+| madrid | -3.735,40.387 ~ -3.655,40.439 | 2.8MB |
+
+- bbox는 `data.js` 시내 좌표 바깥으로 사방 약 2km. 공항·인천은 범위 밖이다.
+- 최대 줌 14(합계 약 10MB). 줌 15는 합계 약 26MB라 목표(약 20MB)를 넘어 14로 했다. 14보다 확대하면 벡터라 같은 타일을 키워 그린다(거리 이름은 읽힌다).
+- `map/` 전체 10MB, `vendor/` 1.1MB.
+
+### 재생성
+
+`scripts/honeymoon-map.sh`: go-pmtiles 내려받기 → 최신 빌드 탐색 → 도시별 extract → vendor·글리프·스프라이트 복사 → `scripts/honeymoon-map-style.mjs`로 `style.json` 생성. `MAXZOOM`, `BUILD`, `MAP_WORK` 환경변수로 조정한다. bbox는 스크립트 상단.
+
+### 모듈
+
+- `map/offline.js`: `HoneymoonOffline.register()`, `.status()`(도시별 저장 여부), `.prefetch([도시])`, `.onProgress(fn)`.
+- `map/map.js`: `HoneymoonMap.create(el, {city, onFail})` → `.setRoute([{n,name,lat,lng}])`, `.fitTo(points)`, `.highlight(n)`, `.destroy()`. `create`의 `mapOptions`는 MapLibre `Map` 생성 옵션에 덧씌워진다(앱은 bounds·maxBounds·cooperativeGestures 등에 사용). 스타일·타일을 못 읽으면 `onFail`이 한 번 불린다.
+- 데모는 `_drafts/map-demo.html`.
+
+### 캐시 전략 (`sw.js`, 범위 `/honeymoon/`)
+
+- 앱 파일(html·js·css·data·geo·phrases 등): network-first, 실패하면 캐시. 온라인이면 항상 최신이라 버전 쿼리가 필요 없다.
+- `map/`(`offline.js`·`map.js` 제외)와 `vendor/`: cache-first.
+- pmtiles는 첫 Range 요청 때 전체 파일을 받아 캐시에 넣고, 이후 Range 응답은 캐시에서 잘라 206으로 준다. 서버가 Range를 지원하지 않아도 동작한다. `prefetch()`는 세 파일을 미리 받는다.
+- 서비스 워커는 첫 방문 페이지 자체를 캐시하지 못한다. 한 번 더 열어야 앱 파일이 캐시에 들어가 오프라인 새로고침이 된다.
+
+### 주의
+
+- Range 응답마다 캐시된 파일 전체를 메모리로 읽어 자르므로 큰 파일에서는 느려질 수 있다(현재 최대 4.4MB).
+- iOS Safari는 캐시를 오래 안 쓰면 지울 수 있어 출국 전에 `prefetch()`를 한 번 더 확인하는 게 안전하다.

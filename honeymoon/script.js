@@ -565,6 +565,93 @@
     return out + '</svg>';
   }
 
+  var segSpecs = {};
+  var maps = {};
+  var mapStat = '';
+
+  function mapSpec(seg, date) {
+    var city = GEOKEY[seg.city.name];
+    if (!city) return null;
+    var nodes = (seg.start ? [seg.start] : []).concat(seg.stops), items = [], index = new Map(), chains = [], chain = [], fars = [];
+    function urlOf(s) {
+      var q = '';
+      if (s.n === 0) q = s.booking && s.booking.mapQuery;
+      else (s.rows || []).forEach(function (r) { if (!q && r.s.mapQuery) q = r.s.mapQuery; });
+      return q ? mapUrl(q) : '';
+    }
+    nodes.forEach(function (s) {
+      if (s.far || s.alias) return;
+      index.set(s, items.length);
+      items.push({ n: s.n, lat: s.pt.lat, lng: s.pt.lng, name: s.name, state: s.state, start: s.n === 0, sh: !!s.sh, pre: s.sh ? '출발·' + s.n + ' ' : '', url: urlOf(s) });
+    });
+    if (!items.length) return null;
+    nodes.forEach(function (s, idx) {
+      if (s.far) {
+        if (chain.length) { chains.push(chain); chain = []; }
+        var nb = null, k;
+        for (k = idx - 1; k >= 0; k--) if (!nodes[k].far) { nb = nodes[k]; break; }
+        if (!nb) for (k = idx + 1; k < nodes.length; k++) if (!nodes[k].far) { nb = nodes[k]; break; }
+        if (!nb) return;
+        var dx = s.kx - nb.kx, dy = s.ky - nb.ky, len = Math.sqrt(dx * dx + dy * dy) || 1;
+        fars.push({ text: farName(s) + ' ' + arrowOf(dx, dy) + ' ' + fmtKm(hav(s.pt, nb.pt)), ux: dx / len, uy: dy / len });
+        return;
+      }
+      chain.push(index.get(s.alias || s));
+    });
+    if (chain.length) chains.push(chain);
+    chains = chains.filter(function (c) { return c.length > 1; });
+    return { key: date + '|' + seg.index, city: city, items: items, chains: chains, fars: fars };
+  }
+
+  function mapBlock(seg, date) {
+    var svg = mapSVG(seg, null);
+    if (!svg) return '';
+    var spec = window.HoneymoonDayMap ? mapSpec(seg, date) : null;
+    if (!spec) return svg;
+    segSpecs[spec.key] = spec;
+    return '<div class="mv" data-key="' + esc(spec.key) + '">' + svg + '</div>';
+  }
+
+  function specSig(sp) {
+    return JSON.stringify([sp.city, sp.items.map(function (i) { return [i.n, i.lat, i.lng, i.name, i.pre, i.url]; }), sp.chains, sp.fars]);
+  }
+
+  function selectRow(ent, it) {
+    var sec = ent.host && ent.host.closest('section');
+    var row = sec && sec.querySelector('.row[data-stop="' + it.n + '"]');
+    if (row) toRow(row);
+  }
+
+  function mountMaps() {
+    var DM = window.HoneymoonDayMap, used = {};
+    if (!DM) return;
+    [].forEach.call(app.querySelectorAll('.mv'), function (host) {
+      var key = host.dataset.key, spec = segSpecs[key], ent = maps[key];
+      if (!spec) return;
+      if (ent && ent.sig !== specSig(spec)) { ent.destroy(); ent = null; }
+      if (!ent) {
+        ent = DM.mount(spec, { textW: textW, shortName: shortName, overlap: overlap, segHits: segHits });
+        ent.sig = specSig(spec);
+        ent.onState = function (e) { if (e.host) e.host.classList.toggle('ok', e.ok && !e.failed); };
+        ent.onSelect = function (it) { selectRow(ent, it); };
+        maps[key] = ent;
+      } else ent.update(spec);
+      used[key] = 1;
+      ent.host = host;
+      if (ent.failed) return;
+      host.appendChild(ent.el);
+      host.classList.toggle('ok', ent.ok);
+      if (ent.ok) ent.relayout();
+    });
+    Object.keys(maps).forEach(function (k) {
+      if (!used[k]) { maps[k].destroy(); delete maps[k]; }
+    });
+  }
+
+  function statLine() {
+    return '<p class="mst">' + esc(mapStat) + '</p>';
+  }
+
   function mapLink(label, q) {
     return '<a class="lk map" href="' + esc(mapUrl(q)) + '" target="_blank" rel="noopener">' + PIN + esc(label) + ' ↗</a>';
   }
@@ -631,10 +718,10 @@
         }
         li += rowHTML(r);
       });
-      var svg = sg.stops.length ? mapSVG(sg, null) : '';
+      var svg = sg.stops.length ? mapBlock(sg, day.date) : '';
       out += '<section class="seg" data-seg="' + sg.index + '"><h2 class="city">' + esc(sg.city.name) + '<small>' + sg.rows.length + '건</small></h2>' + (svg ? '<div class="mb">' + svg + '</div>' : '<div class="nomap">약도에 표시할 장소가 없어요</div>') + '<ol>' + li + '</ol></section>';
     });
-    return out + '<div class="end"></div>';
+    return out + statLine() + '<div class="end"></div>';
   }
 
   function actRow(day) {
@@ -699,13 +786,13 @@
     }
     if (cur) out += '<div class="cr">진행 중 · ' + esc(cur.s.time) + ' ' + esc(cur.p.head) + '</div>';
     var seg = day.segs[(nrow || cur || day.rows[0]).seg];
-    var svg = seg.stops.length ? mapSVG(seg, null) : '';
+    var svg = seg.stops.length ? mapBlock(seg, day.date) : '';
     if (svg) out += '<div class="mapbox">' + svg + '</div>';
     out += stayCard(n.date, '오늘 묵는 곳');
     var rest = day.rows.filter(function (r) { return r.state === 'fut' && r.s !== nxt; });
     out += '<div class="sec">오늘 남은 일정</div>' + (rest.length ? '<ul class="mini">' + rest.slice(0, 6).map(function (r) {
       return '<li><b>' + esc(r.s.time || r.p.label || '·') + '</b><span>' + esc(r.p.head) + '</span></li>';
-    }).join('') + '</ul>' : '<p class="mu">남은 일정이 없어요</p>') + '<div class="lks"><button type="button" class="lk jump" data-plan="' + esc(n.date) + '">전체 일정 보기 ›</button></div></div>';
+    }).join('') + '</ul>' : '<p class="mu">남은 일정이 없어요</p>') + '<div class="lks"><button type="button" class="lk jump" data-plan="' + esc(n.date) + '">전체 일정 보기 ›</button></div>' + statLine() + '</div>';
     return out;
   }
 
@@ -762,11 +849,15 @@
     [].forEach.call(document.querySelectorAll('.row.on'), function (r) { r.classList.remove('on'); });
     row.classList.add('on');
     [].forEach.call(document.querySelectorAll('g.bd.sel'), function (g) { g.classList.remove('sel'); });
+    var sec = row.closest('section'), host = sec && sec.querySelector('.mv');
     if (row.dataset.stop !== undefined) {
-      var sec = row.closest('section');
       var g = sec && sec.querySelector('g.bd[data-stop="' + row.dataset.stop + '"]');
       if (g) g.classList.add('sel');
     }
+    Object.keys(maps).forEach(function (k) {
+      var on = host && host.dataset.key === k && row.dataset.stop !== undefined;
+      maps[k].select(on ? +row.dataset.stop : null);
+    });
   }
   function onScroll() {
     var a = null;
@@ -790,6 +881,7 @@
     nav.innerHTML = '<div>' + TABS.map(function (t) {
       return '<a href="#' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</a>';
     }).join('') + '<button type="button" id="hola">Hola</button></div>';
+    mountMaps();
     if (state.focus) {
       var el = app.querySelector('[data-id="' + state.focus.replace(/"/g, '') + '"]');
       state.focus = '';
@@ -991,6 +1083,31 @@
   }
 
   initSp();
+
+  function setStat(t) {
+    mapStat = t;
+    [].forEach.call(document.querySelectorAll('.mst'), function (p) { p.textContent = t; });
+  }
+  function refreshStat() {
+    var O = window.HoneymoonOffline;
+    if (!O) return Promise.resolve();
+    var pg = O.progress();
+    if (pg.running) { setStat('지도 저장 중 ' + pg.done + '/' + pg.total); return Promise.resolve(); }
+    return O.status().then(function (st) {
+      var all = O.cities.every(function (c) { return st[c]; });
+      setStat(all ? '지도 저장됨' : '지도 저장 안 됨');
+      return all;
+    });
+  }
+  function initOffline() {
+    var O = window.HoneymoonOffline;
+    if (!O) return;
+    O.onProgress(refreshStat);
+    O.register().then(refreshStat).then(function (all) {
+      if (all === false) O.prefetch();
+    });
+  }
+  initOffline();
 
   if (window.HoneymoonLoad) window.HoneymoonLoad(render);
   else if (window.HONEYMOON_DATA) render(window.HONEYMOON_DATA);
