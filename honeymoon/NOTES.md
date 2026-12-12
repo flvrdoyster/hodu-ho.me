@@ -59,7 +59,7 @@
 
 ### 파일
 
-`index.html`(껍데기·하단 탭), `style.css`, `script.js`(단일 IIFE), `daymap.js`(하루 지도 배치·마커). 디자인은 `STYLE-GUIDE.md`. 시안은 `_drafts/`에 남겨 둔다(v2/c가 채택안).
+`index.html`(껍데기·하단 탭), `style.css`, `script.js`(단일 IIFE), `daymap.js`(하루 지도 배치·마커), `routes.js`(구간 실제 경로, 없어도 동작). 디자인은 `STYLE-GUIDE.md`. 시안은 `_drafts/`에 남겨 둔다(v2/c가 채택안).
 
 ### 구성
 
@@ -86,6 +86,13 @@
 ### 짐
 
 장소 목록(지도 링크)과 읽기 전용 체크리스트.
+
+### 이동 표시
+
+- 구간 줄(`.leg`)은 `schedule[].mode`(walk·taxi·train·flight, 앞 지점 → 이 지점 수단)로 아이콘을 고른다. 값이 없으면 직선 아이콘. 한 구간의 수단은 그 구간을 시작하는 점의 첫 일정 행의 `mode`.
+- 지도에 그려지는 구간(양 끝이 모두 시내 점)은 ink 아이콘과 선 표본, 안 그려지는 구간(공항·시내 밖 점이 낀 구간)은 dim 아이콘, 위아래 점선, `· 지도 밖`.
+- 지도 선은 `routes.js`(`window.HONEYMOON_ROUTES["lat,lng|lat,lng"] = {walk, car}`)의 경로를 쓴다. walk면 `walk`, taxi면 `car`. 키는 소수 다섯째 자리로 맞춰 찾고, 반대 방향 키만 있으면 뒤집어 쓴다. 경로가 없거나 train·flight·수단 불명이면 직선 점선. 거리도 경로가 있으면 경로 길이(`도보 1.2km`), 없으면 `직선 …`. SVG 약도도 같은 규칙.
+- 지도 위 선 가운데에는 수단 아이콘을 넣지 않았다(번호·이름과 겹침).
 
 ### 벡터 지도(약도 자리)
 
@@ -117,9 +124,10 @@ Playwright `file://`(SVG 약도), 375·420px, 높이 812px. 1~8일차 약도의 
 
 - `settings`: title, start, end
 - `days`: date, label(Day 1~8), title, city. city는 그날 밤 묵는 도시이고, 12/24는 귀국일이라 인천
-- `schedule`: id, date, time, endTime, title, place, mapQuery, lat, lng, bookingId, note
+- `schedule`: id, date, time, endTime, title, place, mapQuery, lat, lng, mode, bookingId, note
   - 시간 범위는 time·endTime. 시각이 없는 줄(`미식`, `야식`, `오전 ~ 12:00`)은 time을 비우고 문구를 title에 둔다. `저녁 |`처럼 시작 시각이 있는 줄은 time에 시작 시각을 두고 `저녁 |`을 title에 남긴다
   - place는 그 줄의 대표 장소 한 곳(이동 줄은 도착지), 장소가 없으면 비운다
+  - mode는 바로 앞 지점에서 이 지점으로 올 때의 수단: walk | taxi | train | flight | 빈 값(첫 지점이거나 같은 장소라 이동 없음). 하루의 첫 지점은 전날 숙소에서 오는 수단. 항공·열차 탑승 줄은 도착지가 `place`이고 flight/train. 시트의 '이동' 열에는 도보·택시·기차·비행기로 적고 Apps Script가 영문과 오간다
   - bookingId는 그 줄과 이어지는 예약(항공·열차·호텔 체크인·입장권)
 - `bookings`: id, type(flight|train|hotel|ticket|tour), title, date, endDate, time, endTime, from, to, place, mapQuery, lat, lng, vendor, vendorUrl, note
   - 항공은 endDate가 도착일(귀국편 +1). 호텔은 date가 체크인, endDate가 체크아웃
@@ -223,3 +231,16 @@ node scripts/honeymoon-geo.mjs --candidates
 - Range 응답마다 캐시된 파일 전체를 메모리로 읽어 자르므로 큰 파일에서는 느려질 수 있다(현재 최대 4.4MB).
 - iOS Safari는 캐시를 오래 안 쓰면 지울 수 있어 출국 전에 `prefetch()`를 한 번 더 확인하는 게 안전하다.
 - 항공편은 대한항공·아시아나 통합 안내 기준으로 바꿨다: 가는 편 KE915(인천 12/17 12:00 → 바르셀로나 18:55), 오는 편 KE916(바르셀로나 12/23 20:40 → 인천 12/24 17:00). 예약 id(`bk-oz-out`, `bk-oz512`)는 일정이 참조해서 그대로 뒀다.
+
+## 길 따라가는 경로 (`routes.js`)
+
+- 일정 약도의 구간선을 실제 길로 그리기 위한 오프라인용 경로 데이터다. `window.HONEYMOON_ROUTES = {"<lat1>,<lng1>|<lat2>,<lng2>": {"walk": [[lng,lat],...], "car": [[lng,lat],...]}}`.
+- 키는 `data.js` 좌표 문자열 그대로(`lat,lng|lat,lng`)다. 시트에서 데이터가 바뀌어 키가 없으면 앱이 직선으로 대신한다.
+- 출처는 OpenStreetMap 데이터를 쓰는 공개 OSRM 서버 `routing.openstreetmap.de`(`routed-foot`, `routed-car`)이다. 키가 없다. 데이터 라이선스는 ODbL이고 표기는 "© OpenStreetMap contributors"다.
+- 구간은 앱의 약도 구성과 같다. 날짜 순서로, 도시 구간마다 [전날 밤 숙소] + 일정 지점을 이은 연속 쌍이다. 같은 좌표(20m 이내) 연속은 건너뛰고, 도시 중심에서 8km 넘는 점(공항)과 도시 밖(인천)이 낀 구간은 뺀다. 같은 키는 한 번만 계산한다.
+- 구간마다 도보와 차량 경로를 둘 다 계산한다. 좌표는 소수 5자리, Douglas–Peucker 허용오차 10m다.
+- 재생성: 일정 좌표가 바뀌면 레포 루트에서 다음을 실행한다. 요청 사이 1.5초를 두고, 구간 수 × 2회 요청한다.
+
+```bash
+node scripts/honeymoon-routes.mjs
+```

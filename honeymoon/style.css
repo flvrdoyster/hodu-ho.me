@@ -34,6 +34,7 @@ h2.city small{font-size:15px;font-weight:500;color:var(--mute);margin-left:8px;l
 .nomap{border-top:1px solid var(--ink);border-bottom:1px solid var(--line);padding:14px 16px;color:var(--mute)}
 svg.map{display:block;background:var(--white)}
 .map .rt{stroke:var(--ink);stroke-width:2;fill:none}
+.map .rt.ap{stroke-dasharray:5 4}
 .map .rt.dsh{stroke-dasharray:5 5;stroke:var(--mute)}
 .map .hd{stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .map .ld{stroke:var(--mute);stroke-width:1}
@@ -80,7 +81,11 @@ svg.map{display:block;background:var(--white)}
 .row.transit .tr{display:none}
 .tr{font-size:15px;font-weight:700;color:var(--acc);margin-bottom:2px}
 .leg{display:grid;grid-template-columns:62px 34px 1fr;gap:0 8px;padding:0 16px;align-items:center;min-height:56px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.025)}
-.leg svg{grid-column:2;justify-self:center;overflow:visible}
+.leg .ic{grid-column:2;justify-self:center;color:var(--ink)}
+.leg.out{background:none;border-top:1px dashed var(--dim);border-bottom:1px dashed var(--dim);margin-top:-1px}
+.leg.out .ic{color:var(--dim)}
+.leg .ls{display:inline-block;width:24px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-left:4px}
+.leg .ls.ap{border-top-style:dashed}
 .leg .lt{grid-column:3;font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
 .leg .lt b{color:var(--ink);font-weight:700}
 .lks{display:flex;flex-wrap:wrap;column-gap:18px;margin-top:2px}

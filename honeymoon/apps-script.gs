@@ -2,7 +2,7 @@ const DATA_URL = 'https://hodu-ho.me/honeymoon/data.js';
 const TYPES = ['flight', 'train', 'hotel', 'ticket', 'tour'];
 const TABS = [
   { key: 'days', sheet: '날짜', cols: [['date', '날짜', 'd'], ['label', '표시', 's'], ['title', '제목', 's'], ['city', '도시', 's']] },
-  { key: 'schedule', sheet: '일정', cols: [['id', 'id', 's'], ['date', '날짜', 'd'], ['time', '시작', 't'], ['endTime', '종료', 't'], ['title', '제목', 's'], ['place', '장소', 's'], ['mapQuery', '지도 검색어', 's'], ['lat', '위도', 's'], ['lng', '경도', 's'], ['bookingId', '예약 id', 's'], ['note', '메모', 's']] },
+  { key: 'schedule', sheet: '일정', cols: [['id', 'id', 's'], ['date', '날짜', 'd'], ['time', '시작', 't'], ['endTime', '종료', 't'], ['title', '제목', 's'], ['place', '장소', 's'], ['mapQuery', '지도 검색어', 's'], ['lat', '위도', 's'], ['lng', '경도', 's'], ['mode', '이동', 'm'], ['bookingId', '예약 id', 's'], ['note', '메모', 's']] },
   { key: 'bookings', sheet: '예약', cols: [['id', 'id', 's'], ['type', '종류', 's'], ['title', '제목', 's'], ['date', '날짜', 'd'], ['endDate', '종료일', 'd'], ['time', '시작', 't'], ['endTime', '종료', 't'], ['from', '출발', 's'], ['to', '도착', 's'], ['place', '장소', 's'], ['mapQuery', '지도 검색어', 's'], ['lat', '위도', 's'], ['lng', '경도', 's'], ['vendor', '업체', 's'], ['vendorUrl', '업체 링크', 's'], ['note', '메모', 's']] },
   { key: 'places', sheet: '장소', cols: [['id', 'id', 's'], ['group', '분류', 's'], ['name', '이름', 's'], ['address', '주소', 's'], ['mapQuery', '지도 검색어', 's'], ['lat', '위도', 's'], ['lng', '경도', 's'], ['note', '메모', 's']] },
   { key: 'checklist', sheet: '체크리스트', cols: [['id', 'id', 's'], ['text', '항목', 's'], ['done', '완료', 'b']] },
@@ -11,7 +11,8 @@ const SETTINGS = {
   sheet: '설정',
   rows: [['title', '제목', 's'], ['start', '시작일', 'd'], ['end', '종료일', 'd']],
 };
-const CHOICES = { type: TYPES };
+const MODES = [['walk', '도보'], ['taxi', '택시'], ['train', '기차'], ['flight', '비행기']];
+const CHOICES = { type: TYPES, mode: MODES.map(m => m[1]) };
 
 function setup() {
   TABS.forEach(t => {
@@ -90,6 +91,11 @@ function tz() {
 }
 
 function cast(v, type) {
+  if (type === 'm') {
+    const s = v === null || v === undefined ? '' : String(v).trim();
+    const m = MODES.find(x => x[0] === s || x[1] === s);
+    return m ? m[0] : s;
+  }
   if (type === 'b') return v === true || String(v).trim().toUpperCase() === 'TRUE';
   if (isDate(v)) return Utilities.formatDate(v, tz(), type === 't' ? 'HH:mm' : 'yyyy-MM-dd');
   const s = v === null || v === undefined ? '' : String(v).trim();
@@ -101,6 +107,10 @@ function cast(v, type) {
 }
 
 function toCell(v, type) {
+  if (type === 'm') {
+    const m = MODES.find(x => x[0] === v);
+    return m ? m[1] : v === null || v === undefined ? '' : String(v);
+  }
   if (type === 'b') return v === true;
   return v === null || v === undefined ? '' : String(v);
 }

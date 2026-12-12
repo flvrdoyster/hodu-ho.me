@@ -71,9 +71,10 @@
 
     function lineSegs() {
       var out = [];
-      ent.spec.chains.forEach(function (ch) {
-        for (var i = 1; i < ch.length; i++) {
-          var a = project(ent.spec.items[ch[i - 1]]), b = project(ent.spec.items[ch[i]]);
+      ent.spec.legs.forEach(function (lg) {
+        var pts = lg.coords ? lg.coords : [[ent.spec.items[lg.a].lng, ent.spec.items[lg.a].lat], [ent.spec.items[lg.b].lng, ent.spec.items[lg.b].lat]];
+        for (var i = 1; i < pts.length; i++) {
+          var a = ent.map.project(pts[i - 1]), b = ent.map.project(pts[i]);
           out.push([a.x, a.y, b.x, b.y]);
         }
       });
@@ -155,7 +156,7 @@
         cands.forEach(function (c) {
           var rect = { x: Math.max(m, Math.min(W - m - lw, c.x - lw / 2)), y: Math.max(m, Math.min(Hh - m - lh, c.y - lh / 2)), w: lw, h: lh };
           var sc = c.pen;
-          circ.forEach(function (r) { sc += H.overlap(rect, { x: r.x - 8, y: r.y - 8, w: r.w + 16, h: r.h + 16 }) * 3; });
+          circ.forEach(function (r) { sc += H.overlap(rect, { x: r.x - 8, y: r.y - 8, w: r.w + 16, h: r.h + 16 }) * 3 + H.overlap(rect, { x: r.x - 70, y: r.y - 30, w: r.w + 140, h: r.h + 60 }) * 0.5; });
           fixed.forEach(function (r) { sc += H.overlap(rect, r) * 5; });
           placed.forEach(function (r) { sc += H.overlap(rect, r) * 5; });
           lines.forEach(function (l) { sc += H.segHits(l[0], l[1], l[2], l[3], rect) * 60; });
@@ -187,8 +188,8 @@
             var y = p.y + uy * d - (uy < 0 ? th : uy > 0 ? 0 : th / 2);
             var rect = { x: x, y: y, w: tw, h: th }, sc = di * 1.5 + vi * 150;
             if (/…$/.test(text)) sc += 900;
-            if (rect.x < 3) sc += (3 - rect.x) * 40;
-            if (rect.x + rect.w > W - 3) sc += (rect.x + rect.w - W + 3) * 40;
+            if (rect.x < 3) sc += (3 - rect.x) * 150;
+            if (rect.x + rect.w > W - 3) sc += (rect.x + rect.w - W + 3) * 150;
             if (rect.y < 3 || rect.y + rect.h > Hh - 3) sc += 3000;
             circ.forEach(function (r, oi) {
               if (oi === ni) return;
@@ -214,12 +215,17 @@
       var map = ent.map, spec = ent.spec;
       map.addControl(new maplibregl.ScaleControl({ maxWidth: 90, unit: 'metric' }), 'bottom-left');
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-      var coords = spec.chains.map(function (ch) {
-        return ch.map(function (i) { return [spec.items[i].lng, spec.items[i].lat]; });
+      var at = el.querySelector('.maplibregl-ctrl-attrib');
+      if (at) { at.classList.remove('maplibregl-compact-show'); at.removeAttribute('open'); }
+      var feats = spec.legs.map(function (lg) {
+        var c = lg.coords || [[spec.items[lg.a].lng, spec.items[lg.a].lat], [spec.items[lg.b].lng, spec.items[lg.b].lat]];
+        return { type: 'Feature', properties: { ap: lg.coords ? 0 : 1 }, geometry: { type: 'LineString', coordinates: c } };
       });
-      map.addSource('dayroute', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'MultiLineString', coordinates: coords } } });
-      map.addLayer({ id: 'dayroute-c', type: 'line', source: 'dayroute', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 5, 'line-opacity': 0.85 } });
-      map.addLayer({ id: 'dayroute', type: 'line', source: 'dayroute', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#171717', 'line-width': 2 } });
+      var lay = { 'line-join': 'round', 'line-cap': 'round' };
+      map.addSource('dayroute', { type: 'geojson', data: { type: 'FeatureCollection', features: feats } });
+      map.addLayer({ id: 'dayroute-c', type: 'line', source: 'dayroute', layout: lay, paint: { 'line-color': '#FFFFFF', 'line-width': 5, 'line-opacity': 0.85 } });
+      map.addLayer({ id: 'dayroute', type: 'line', source: 'dayroute', filter: ['==', ['get', 'ap'], 0], layout: lay, paint: { 'line-color': '#171717', 'line-width': 2 } });
+      map.addLayer({ id: 'dayroute-ap', type: 'line', source: 'dayroute', filter: ['==', ['get', 'ap'], 1], layout: { 'line-join': 'round', 'line-cap': 'butt' }, paint: { 'line-color': '#171717', 'line-width': 2, 'line-dasharray': [2.5, 2] } });
       spec.items.forEach(function (it) {
         var pin = document.createElement('div');
         pin.innerHTML = '<u></u><s></s>' + (it.start ? '<i></i>' : '<b></b>');
@@ -303,7 +309,13 @@
     if (items.length === 1) { mo.center = [items[0].lng, items[0].lat]; mo.zoom = 15; }
     else {
       var w = 1e9, s = 1e9, e = -1e9, n = -1e9;
-      items.forEach(function (it) { w = Math.min(w, it.lng); e = Math.max(e, it.lng); s = Math.min(s, it.lat); n = Math.max(n, it.lat); });
+      var bb = BOX[spec.city];
+      function ext(lng, lat) {
+        lng = Math.max(bb[0][0], Math.min(bb[1][0], lng)); lat = Math.max(bb[0][1], Math.min(bb[1][1], lat));
+        w = Math.min(w, lng); e = Math.max(e, lng); s = Math.min(s, lat); n = Math.max(n, lat);
+      }
+      items.forEach(function (it) { ext(it.lng, it.lat); });
+      spec.legs.forEach(function (lg) { (lg.coords || []).forEach(function (c) { ext(c[0], c[1]); }); });
       mo.bounds = [[w, s], [e, n]];
       mo.fitBoundsOptions = opts;
     }

@@ -255,7 +255,7 @@
     return '↑↗→↘↓↙←↖'.charAt(Math.round(a / 45) % 8);
   }
   function fmtKm(k) {
-    return k >= 10 ? Math.round(k) + 'km' : k >= 1 ? Math.round(k * 10) / 10 + 'km' : Math.round(k * 100) * 10 + 'm';
+    return k >= 10 ? Math.round(k) + 'km' : k >= 0.995 ? Math.round(k * 10) / 10 + 'km' : Math.round(k * 100) * 10 + 'm';
   }
   function niceKm(km) {
     var c = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10], b = c[0];
@@ -534,10 +534,19 @@
     var H = seg.H, out = '<svg class="map" viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img" aria-label="' + esc(seg.city.name) + ' 약도">';
     out += geoSVG(seg, W, H);
     var nodes = (seg.start ? [seg.start] : []).concat(seg.stops), i, lines = '', heads = '';
+    var P = seg.P;
+    function prj(c) {
+      return [W / 2 + ((c[0] - P.lon0) * P.cs * 111.32 - P.cx) * P.scale, P.oy + ((P.lat0 - c[1]) * 110.574 - P.cy) * P.scale];
+    }
     for (i = 1; i < nodes.length; i++) {
       var a = nodes[i - 1], b = nodes[i];
       var ax = a.far ? a.bx : a.x, ay = a.far ? a.by : a.y, bx = b.far ? b.bx : b.x, by = b.far ? b.by : b.y;
-      lines += '<line class="rt' + (a.far || b.far ? ' dsh' : '') + '" x1="' + ax.toFixed(1) + '" y1="' + ay.toFixed(1) + '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) + '"/>';
+      var li = a.far || b.far ? null : legInfo(a, b);
+      if (li && li.coords) {
+        lines += '<polyline class="rt" fill="none" points="' + li.coords.map(function (c) { var q = prj(c); return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '"/>';
+      } else {
+        lines += '<line class="rt' + (a.far || b.far ? ' dsh' : ' ap') + '" x1="' + ax.toFixed(1) + '" y1="' + ay.toFixed(1) + '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) + '"/>';
+      }
       if (Math.hypot(bx - ax, by - ay) > 52) {
         var ang = Math.atan2(by - ay, bx - ax) * 180 / Math.PI;
         heads += '<path class="hd" d="M-5 -5L5 0L-5 5" transform="translate(' + ((ax + bx) / 2).toFixed(1) + ',' + ((ay + by) / 2).toFixed(1) + ') rotate(' + ang.toFixed(1) + ')"/>';
@@ -572,7 +581,7 @@
   function mapSpec(seg, date) {
     var city = GEOKEY[seg.city.name];
     if (!city) return null;
-    var nodes = (seg.start ? [seg.start] : []).concat(seg.stops), items = [], index = new Map(), chains = [], chain = [], fars = [];
+    var nodes = (seg.start ? [seg.start] : []).concat(seg.stops), items = [], index = new Map(), legs = [], fars = [];
     function urlOf(s) {
       var q = '';
       if (s.n === 0) q = s.booking && s.booking.mapQuery;
@@ -587,7 +596,6 @@
     if (!items.length) return null;
     nodes.forEach(function (s, idx) {
       if (s.far) {
-        if (chain.length) { chains.push(chain); chain = []; }
         var nb = null, k;
         for (k = idx - 1; k >= 0; k--) if (!nodes[k].far) { nb = nodes[k]; break; }
         if (!nb) for (k = idx + 1; k < nodes.length; k++) if (!nodes[k].far) { nb = nodes[k]; break; }
@@ -596,11 +604,15 @@
         fars.push({ text: farName(s) + ' ' + arrowOf(dx, dy) + ' ' + fmtKm(hav(s.pt, nb.pt)), ux: dx / len, uy: dy / len });
         return;
       }
-      chain.push(index.get(s.alias || s));
+      if (idx === 0) return;
+      var p = nodes[idx - 1];
+      if (p.far) return;
+      var ia = index.get(p.alias || p), ib = index.get(s.alias || s);
+      if (ia === ib) return;
+      var li = legInfo(p, s);
+      legs.push({ a: ia, b: ib, coords: li.coords });
     });
-    if (chain.length) chains.push(chain);
-    chains = chains.filter(function (c) { return c.length > 1; });
-    return { key: date + '|' + seg.index, city: city, items: items, chains: chains, fars: fars };
+    return { key: date + '|' + seg.index, city: city, items: items, legs: legs, fars: fars };
   }
 
   function mapBlock(seg, date) {
@@ -613,7 +625,7 @@
   }
 
   function specSig(sp) {
-    return JSON.stringify([sp.city, sp.items.map(function (i) { return [i.n, i.lat, i.lng, i.name, i.pre, i.url]; }), sp.chains, sp.fars]);
+    return JSON.stringify([sp.city, sp.items.map(function (i) { return [i.n, i.lat, i.lng, i.name, i.pre, i.url]; }), sp.legs, sp.fars]);
   }
 
   function selectRow(ent, it) {
@@ -682,13 +694,59 @@
     return '<li class="row start" data-stop="0" data-seg="0"><div class="tc"><b class="sm">출발</b></div><div class="nc"><span class="sq"></span></div><div class="cc"><h3>' + T(st.name) + '</h3><p>전날 밤 숙소</p><div class="lks">' + (h.mapQuery ? mapLink(pname(h.place || h.title), h.mapQuery) : '') + '</div></div></li>';
   }
 
-  function legHTML(a, b) {
+  var ICONS = {
+    walk: '<circle cx="13" cy="4.5" r="2"/><path d="M12.5 8.5L10 13l3 2.5 1 5.5M12.5 8.5l3 3 3 .5M10 13l-2.5 4"/>',
+    taxi: '<path d="M3 16.5v-4.5l2.5-5h13L21 12v4.5z"/><path d="M3 12h18M10 4h4"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/>',
+    train: '<rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12M8.5 21l2-4M15.5 21l-2-4M9.5 14h.01M14.5 14h.01"/>',
+    flight: '<path d="M21 15.5l-8-3.5V5.5a1.5 1.5 0 0 0-3 0V12l-8 3.5V18l8-2v3.5l-2.5 1.5V24l4-1 4 1v-1.5L13 19.5V16l8 2z" transform="translate(0 -1.5)"/>',
+    '': '<circle cx="4.5" cy="12" r="2.5"/><circle cx="19.5" cy="12" r="2.5"/><path d="M7 12h10"/>'
+  };
+  var MODE_NAME = { walk: '도보', taxi: '택시', train: '기차', flight: '비행기' };
+  var routeIdx = null;
+
+  function pict(mode) {
+    return '<svg class="ic" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[mode] || ICONS['']) + '</svg>';
+  }
+  function nk(p) {
+    return (+p.lat).toFixed(5) + ',' + (+p.lng).toFixed(5);
+  }
+  function routeFor(pa, pb, kind) {
+    if (!routeIdx) {
+      routeIdx = {};
+      var all = window.HONEYMOON_ROUTES || {};
+      Object.keys(all).forEach(function (k) {
+        var m = k.split('|');
+        if (m.length !== 2) return;
+        var q = m.map(function (x) { var c = x.split(','); return nk({ lat: c[0], lng: c[1] }); });
+        routeIdx[q[0] + '|' + q[1]] = all[k];
+      });
+    }
+    var f = routeIdx[nk(pa) + '|' + nk(pb)];
+    if (f && f[kind] && f[kind].length > 1) return f[kind];
+    var r = routeIdx[nk(pb) + '|' + nk(pa)];
+    if (r && r[kind] && r[kind].length > 1) return r[kind].slice().reverse();
+    return null;
+  }
+  function pathKm(c) {
+    var k = 0, i;
+    for (i = 1; i < c.length; i++) k += hav({ lat: c[i - 1][1], lng: c[i - 1][0] }, { lat: c[i][1], lng: c[i][0] });
+    return k;
+  }
+  function legInfo(a, b) {
+    var row = b.rows && b.rows[0], mode = row && row.s.mode ? String(row.s.mode) : '';
+    var kind = mode === 'walk' ? 'walk' : mode === 'taxi' ? 'car' : '';
+    var coords = kind ? routeFor(a.pt, b.pt, kind) : null;
+    if (coords) coords = [[a.pt.lng, a.pt.lat]].concat(coords, [[b.pt.lng, b.pt.lat]]);
     var cs = Math.cos(((a.pt.lat + b.pt.lat) / 2) * Math.PI / 180);
     var dx = (b.pt.lng - a.pt.lng) * cs * 111.32, dy = (a.pt.lat - b.pt.lat) * 110.574;
-    var km = Math.hypot(dx, dy), ux = dx / (km || 1), uy = dy / (km || 1), len = 12 + 28 * Math.min(1, km / 2.5);
-    var x1 = 28 - ux * len / 2, y1 = 28 - uy * len / 2, x2 = 28 + ux * len / 2, y2 = 28 + uy * len / 2;
-    var svg = '<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#171717" stroke-width="2"/><circle cx="' + x1.toFixed(1) + '" cy="' + y1.toFixed(1) + '" r="4" fill="#fff" stroke="#171717" stroke-width="2"/><circle cx="' + x2.toFixed(1) + '" cy="' + y2.toFixed(1) + '" r="4.5" fill="#171717"/></svg>';
-    return '<li class="leg">' + svg + '<div class="lt"><b>' + (a.n === 0 ? '출발' : a.n) + ' → ' + b.n + '</b> · 직선 ' + fmtKm(km) + ' ' + arrowOf(dx, dy) + '</div></li>';
+    return { mode: mode, coords: coords, drawn: !a.far && !b.far, km: coords ? pathKm(coords) : Math.hypot(dx, dy), dx: dx, dy: dy };
+  }
+
+  function legHTML(a, b) {
+    var li = legInfo(a, b);
+    var dist = li.coords ? (MODE_NAME[li.mode] || '경로') + ' ' + fmtKm(li.km) : '직선 ' + fmtKm(li.km) + ' ' + arrowOf(li.dx, li.dy);
+    var sample = li.drawn ? ' <i class="ls' + (li.coords ? '' : ' ap') + '"></i>' : '';
+    return '<li class="leg' + (li.drawn ? '' : ' out') + '" data-mode="' + li.mode + '">' + pict(li.mode) + '<div class="lt"><b>' + (a.n === 0 ? '출발' : a.n) + ' → ' + b.n + '</b> · ' + dist + (li.drawn ? '' : ' · 지도 밖') + sample + '</div></li>';
   }
 
   function topHTML(day) {
