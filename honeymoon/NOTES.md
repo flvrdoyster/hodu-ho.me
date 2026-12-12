@@ -61,6 +61,8 @@
 
 `index.html`(껍데기·하단 탭), `style.css`, `script.js`(단일 IIFE). 디자인은 `STYLE-GUIDE.md`. 시안은 `_drafts/`에 남겨 둔다(v2/c가 채택안).
 
+배포할 때 바뀐 파일이 있으면 `index.html`의 v 값(`?v=`)을 올린다(날짜+영문 한 글자).
+
 ### 구성
 
 - 탭은 해시(`#today` `#plan` `#book` `#pack`). `?now=YYYY-MM-DDTHH:MM`(마드리드 시각)으로 현재 시각을 고정하고, `?day=YYYY-MM-DD`로 일정 날짜를 고른다.
