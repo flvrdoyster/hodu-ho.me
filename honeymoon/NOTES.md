@@ -93,6 +93,7 @@
 - 지도에 그려지는 구간(양 끝이 모두 시내 점)은 ink 아이콘과 선 표본, 안 그려지는 구간(공항·시내 밖 점이 낀 구간)은 dim 아이콘, 위아래 점선, `· 지도 밖`.
 - 지도 선은 `routes.js`(`window.HONEYMOON_ROUTES["lat,lng|lat,lng"] = {walk, car}`)의 경로를 쓴다. walk면 `walk`, taxi면 `car`. 키는 소수 다섯째 자리로 맞춰 찾고, 반대 방향 키만 있으면 뒤집어 쓴다. 경로가 없거나 train·flight·수단 불명이면 직선 점선. 거리도 경로가 있으면 경로 길이(`도보 1.2km`), 없으면 `직선 …`. SVG 약도도 같은 규칙.
 - 지도 위 선 가운데에는 수단 아이콘을 넣지 않았다(번호·이름과 겹침).
+- 수단 아이콘 출처: Lucide(lucide-static v1.91.0, ISC), `script.js`의 `ICONS`에 인라인. 라이선스 원문은 `vendor/lucide.LICENSE`.
 
 ### 벡터 지도(약도 자리)
 
