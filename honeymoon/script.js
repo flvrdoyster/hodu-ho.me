@@ -661,7 +661,22 @@
   }
 
   function statLine() {
-    return '<p class="mst">' + esc(mapStat) + '</p>';
+    return '<p class="mst">' + esc(mapStat) + '</p>' + wxSource();
+  }
+
+  function wxSource() {
+    return window.HoneymoonWeather ? '<p class="wsrc"><a href="https://open-meteo.com/" target="_blank" rel="noopener">날씨 Open-Meteo · CC BY 4.0</a></p>' : '';
+  }
+
+  function wxNow(city, date, named) {
+    var W = window.HoneymoonWeather;
+    return W && W.has(city) ? '<div class="wx-now" data-wx="now" data-city="' + esc(city) + '" data-date="' + esc(date) + '"' + (named ? ' data-named="1"' : '') + '></div>' : '';
+  }
+
+  function cityNow(day, a) {
+    var city = day.rows.length ? day.rows[0].city : null;
+    day.rows.forEach(function (r) { if (r.start !== null && r.start <= a && r.city) city = r.city; });
+    return city ? city.name : clean(day.info.city);
   }
 
   function mapLink(label, q) {
@@ -756,7 +771,7 @@
   function stripHTML(day) {
     var n = nowInfo();
     return '<div class="strip">' + D.days.map(function (d) {
-      return '<button type="button" class="dc' + (d.date === day.date ? ' on' : '') + (d.date === n.date ? ' now' : '') + '" data-day="' + esc(d.date) + '"><b>' + +d.date.slice(8) + '</b><span>' + wd(d.date) + '</span></button>';
+      return '<button type="button" class="dc' + (d.date === day.date ? ' on' : '') + (d.date === n.date ? ' now' : '') + '" data-day="' + esc(d.date) + '"><b>' + +d.date.slice(8) + '</b><span>' + wd(d.date) + '</span>' + (window.HoneymoonWeather ? '<i class="wx-day" data-wx="day" data-city="' + esc(clean(d.city)) + '" data-date="' + esc(d.date) + '"><span>–</span></i>' : '') + '</button>';
     }).join('') + '</div>';
   }
 
@@ -813,6 +828,7 @@
       var fl = null;
       D.bookings.forEach(function (b) { if (!fl && b.type === 'flight' && b.from === '인천') fl = b; });
       out += '<div class="kick">출발까지</div><div class="now">D-' + diff + '</div>';
+      out += wxNow(CITIES[0].name, n.date, true);
       if (fl) {
         out += '<div class="nx"><div class="nl">첫 일정 · 출국</div><div class="nt"><b>' + esc(fl.time) + '</b><span>' + esc(dlabel(fl.date)) + '</span></div><h2>' + esc(clean(fl.title).replace(/>/g, ' → ')) + '</h2><p>' + esc(fl.time) + ' 출발(한국 시각) → ' + esc(fl.endTime) + ' 도착(현지 시각)</p><div class="lks">' + (safeUrl(fl.vendorUrl) ? '<a class="lk bkg" href="' + esc(fl.vendorUrl) + '" target="_blank" rel="noopener">예약 · ' + T(fl.vendor) + ' ↗</a>' : '') + jumpLink(fl.id) + '</div></div>';
       }
@@ -821,7 +837,7 @@
       out += '<div class="sec">첫날 일정</div><ul class="mini">' + first.map(function (s) {
         var p = splitTitle(s.title);
         return '<li><b>' + esc(s.time || p.label || '·') + '</b><span>' + esc(p.head) + '</span></li>';
-      }).join('') + '</ul><div class="lks"><button type="button" class="lk jump" data-plan="' + esc(D.settings.start) + '">전체 일정 보기 ›</button></div></div>';
+      }).join('') + '</ul><div class="lks"><button type="button" class="lk jump" data-plan="' + esc(D.settings.start) + '">전체 일정 보기 ›</button></div>' + wxSource() + '</div>';
       return out;
     }
     if (ph === 'after') {
@@ -838,6 +854,7 @@
     if (nxt) day.rows.forEach(function (r) { if (r.s === nxt) nrow = r; });
     var ns = nxt ? splitTitle(nxt.title) : null;
     out += '<div class="kick">' + esc(dlabel(n.date)) + ' · ' + esc(day.info.label) + ' · ' + esc(day.info.city) + '</div><div class="now">지금 ' + hm(n.min) + '</div>';
+    out += wxNow(cityNow(day, a), n.date, false);
     if (nxt) {
       var sameDay = nxt.date === n.date;
       out += '<div class="nx"><div class="nl">다음</div><div class="nt"><b>' + esc(nxt.time) + '</b><span>' + esc(untilText(sStart(nxt) - a, sameDay, nxt.date)) + '</span></div><h2>' + esc(ns.head) + '</h2>' + (ns.tail ? '<p>' + esc(ns.tail) + '</p>' : '') + (!sameDay ? '<p>' + esc(dlabel(nxt.date)) + (schedKst(nxt) ? ' · 한국 시각' : '') + '</p>' : '') + '<div class="lks">' + (nxt.mapQuery ? mapLink(clean(nxt.place) || ns.head, nxt.mapQuery) : '') + (nxt.bookingId ? jumpLink(nxt.bookingId) : '') + '</div></div>';
@@ -940,6 +957,7 @@
       return '<a href="#' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</a>';
     }).join('') + '<button type="button" id="hola">Hola</button></div>';
     mountMaps();
+    if (window.HoneymoonWeather) window.HoneymoonWeather.fill();
     if (state.focus) {
       var el = app.querySelector('[data-id="' + state.focus.replace(/"/g, '') + '"]');
       state.focus = '';

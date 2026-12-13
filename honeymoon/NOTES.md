@@ -59,7 +59,7 @@
 
 ### 파일
 
-`index.html`(껍데기·하단 탭), `style.css`, `script.js`(단일 IIFE), `daymap.js`(하루 지도 배치·마커), `routes.js`(구간 실제 경로, 없어도 동작). 디자인은 `STYLE-GUIDE.md`. 시안은 `_drafts/`에 남겨 둔다(v2/c가 채택안).
+`index.html`(껍데기·하단 탭), `style.css`, `script.js`(단일 IIFE), `daymap.js`(하루 지도 배치·마커), `routes.js`(구간 실제 경로, 없어도 동작), `weather.js`(날씨 요청·캐시·표시). 디자인은 `STYLE-GUIDE.md`. 시안은 `_drafts/`에 남겨 둔다(v2/c가 채택안).
 
 ### 구성
 
@@ -118,6 +118,13 @@
 Playwright `file://`(SVG 약도), 375·420px, 높이 812px. 1~8일차 약도의 번호·이름·상자 겹침 0, 본문 글자 15px 미만 0, 가로 넘침 0. 오늘 탭 5상태(D-3, 출국 당일, `12-18T08:40`, `12-24T07:00`, 종료 후)·탭 이동·날짜 이동·예약 점프와 뒤로 가기·스크롤 연동·오프라인 재렌더 유지, JS 오류 없음.
 
 벡터 지도: `localhost:1217`, 375·420px, 12/18·12/19·12/21·12/22. 번호·이름·상자 겹침 0, 말줄임 0, 지도 밖으로 나간 요소 0, 오프라인 새로고침 후에도 지도와 저장 상태 유지. WebGL을 끄면 SVG 약도가 보이고 JS 오류가 없다.
+
+## 날씨 (`weather.js`)
+
+- API: Open-Meteo forecast(`api.open-meteo.com/v1/forecast`), 키 없음. 도시 3곳의 좌표를 한 요청에 넣고 `current`(기온·날씨 코드), `daily`(날씨 코드·최고·최저·강수 확률), `timezone=auto`, `forecast_days=16`을 받는다.
+- 오늘 탭 도시는 오늘 일정 중 이미 시작한 마지막 행의 도시(없으면 첫 행), 여행 전에는 바르셀로나, 여행 후에는 표시하지 않는다. 날짜 띠는 `days[].city`를 쓰고, 세 도시가 아니면(12/24 인천) `–`.
+- 캐시: `localStorage`의 `honeymoon:weather`에 받은 시각과 함께 저장한다. 1시간이 지나면 다시 받고, 실패하면 5분 뒤에 재시도하며 그동안 캐시를 쓴다. 지난 날의 예보 값은 지우지 않고 남긴다. `sw.js`는 다른 출처 요청을 건드리지 않는다.
+- 라이선스: 데이터는 CC BY 4.0, 무료 API는 비상업 용도 조건. 화면에 출처 링크를 둔다. 아이콘은 Lucide(`vendor/lucide.LICENSE`).
 
 ## 데이터 구조 (`data.js`)
 
