@@ -6,9 +6,7 @@
   var KST = 480;
   var FAR_KM = 8;
   var MAX_CITY_KM = 60;
-  var R = 15;
-  var RS = 9;
-  var GEOKEY = { '바르셀로나': 'barcelona', '그라나다': 'granada', '마드리드': 'madrid' };
+  var MAPKEY = { '바르셀로나': 'barcelona', '그라나다': 'granada', '마드리드': 'madrid' };
   var KIND = { flight: '항공', train: '열차', hotel: '호텔', ticket: '티켓', tour: '투어' };
   var CITIES = [
     { name: '바르셀로나', lat: 41.3874, lng: 2.17 },
@@ -257,11 +255,6 @@
   function fmtKm(k) {
     return k >= 10 ? Math.round(k) + 'km' : k >= 0.995 ? Math.round(k * 10) / 10 + 'km' : Math.round(k * 100) * 10 + 'm';
   }
-  function niceKm(km) {
-    var c = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10], b = c[0];
-    c.forEach(function (v) { if (v <= km) b = v; });
-    return b;
-  }
   function farName(st) {
     var m = /\((\w{3})\)/.exec(st.name || '');
     return m && /공항/.test(st.name) ? m[1] + ' 공항' : st.name;
@@ -306,23 +299,7 @@
     return n;
   }
 
-  var ATTW = textW('© OpenStreetMap') + 4;
-
-  function layout(seg, W) {
-    var gaps = [8, 16, 26, 36], pads = [44, 62, 80, 98], best = null, cur = null, g, p, st;
-    for (g = 0; g < gaps.length; g++) for (p = 0; p < pads.length; p++) {
-      st = layoutP(seg, W, pads[p], gaps[g]);
-      if (!st) return false;
-      cur = [pads[p], gaps[g]];
-      var sc = st.ell * 100 + st.clip * 5 + st.ov * 200 + st.ln * 30;
-      if (!best || sc < best.sc) best = { sc: sc, a: cur };
-      if (sc === 0) return true;
-    }
-    layoutP(seg, W, best.a[0], best.a[1]);
-    return true;
-  }
-
-  function layoutP(seg, W, padX, gapX) {
+  function prepare(seg) {
     var nodes = (seg.start ? [seg.start] : []).concat(seg.stops);
     seg.stops.forEach(function (t) { t.sh = !!t.origin; });
     if (seg.start) {
@@ -330,7 +307,7 @@
       seg.stops.forEach(function (t) { if (!seg.start.alias && hav(t.pt, seg.start.pt) < 0.02) { seg.start.alias = t; t.sh = true; } });
     }
     var near = nodes.filter(function (n) { return !n.far && !n.alias; });
-    if (!near.length) return null;
+    if (!near.length) return false;
     var lat0 = 0, lon0 = 0;
     near.forEach(function (s) { lat0 += s.pt.lat; lon0 += s.pt.lng; });
     lat0 /= near.length; lon0 /= near.length;
@@ -338,240 +315,12 @@
     nodes.forEach(function (s) {
       s.kx = (s.pt.lng - lon0) * cs * 111.32;
       s.ky = (lat0 - s.pt.lat) * 110.574;
-      s.fl = null;
-      s.nm = null;
     });
-    var minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
-    near.forEach(function (s) {
-      minx = Math.min(minx, s.kx); maxx = Math.max(maxx, s.kx);
-      miny = Math.min(miny, s.ky); maxy = Math.max(maxy, s.ky);
-    });
-    var bw = Math.max(maxx - minx, 0.5), bh = Math.max(maxy - miny, 0.35);
-    var padT = 46, padB = 58;
-    var H = Math.max(300, Math.min(400, Math.round((W - 2 * padX) * bh / bw + padT + padB)));
-    var scale = Math.min((W - 2 * padX) / bw, (H - padT - padB) / bh);
-    var cx = (minx + maxx) / 2, cy = (miny + maxy) / 2, oy = padT + (H - padT - padB) / 2;
-    seg.P = { lat0: lat0, lon0: lon0, cs: cs, cx: cx, cy: cy, oy: oy, scale: scale };
-    nodes.forEach(function (s) {
-      s.x = W / 2 + (s.kx - cx) * scale;
-      s.y = oy + (s.ky - cy) * scale;
-      s.rad = s.n === 0 ? RS : R;
-    });
-    near.forEach(function (s) { s.bx = s.x; s.by = s.y; });
-    var it, i, j, pull = 0.02 * Math.pow(8 / gapX, 2);
-    for (it = 0; it < 220; it++) {
-      for (i = 0; i < near.length; i++) for (j = i + 1; j < near.length; j++) {
-        var a = near[i], b = near[j], dx = b.bx - a.bx, dy = b.by - a.by, d = Math.sqrt(dx * dx + dy * dy), min = a.rad + b.rad + gapX;
-        if (d < min) {
-          if (d < 0.01) { dx = 1; dy = 0.3; d = 1; }
-          var push = (min - d) / 2;
-          a.bx -= dx / d * push; a.by -= dy / d * push; b.bx += dx / d * push; b.by += dy / d * push;
-        }
-      }
-      near.forEach(function (s) {
-        s.bx += (s.x - s.bx) * pull; s.by += (s.y - s.by) * pull;
-        s.bx = Math.max(s.rad + 4, Math.min(W - s.rad - 4, s.bx));
-        s.by = Math.max(s.rad + 30, Math.min(H - s.rad - 36, s.by));
-      });
-    }
-    if (seg.start && seg.start.alias) {
-      var al = seg.start.alias;
-      seg.start.x = al.x; seg.start.y = al.y; seg.start.bx = al.bx; seg.start.by = al.by;
-    }
-    var obst = [];
-    near.forEach(function (s) { obst.push({ x: s.bx - s.rad, y: s.by - s.rad, w: 2 * s.rad, h: 2 * s.rad }); });
-    var barKm = niceKm((W * 0.3) / scale);
-    var barPx = barKm * scale;
-    var fixed = [{ x: 6, y: H - 34, w: barPx + 64, h: 30 }, { x: W - 44, y: 6, w: 40, h: 50 }, { x: W - 8 - ATTW, y: H - 28, w: ATTW + 4, h: 24 }];
-    seg.fixed = fixed;
-    seg.W = W; seg.H = H; seg.scale = scale; seg.barKm = barKm; seg.barPx = barPx;
-    var m = R + 6, nearLines = [];
-    for (i = 1; i < nodes.length; i++) {
-      if (!nodes[i - 1].far && !nodes[i].far) nearLines.push([nodes[i - 1].x, nodes[i - 1].y, nodes[i].x, nodes[i].y]);
-    }
-    nodes.forEach(function (s, idx) {
-      if (!s.far) return;
-      var nb = null, k;
-      for (k = idx - 1; k >= 0; k--) if (!nodes[k].far) { nb = nodes[k]; break; }
-      if (!nb) for (k = idx + 1; k < nodes.length; k++) if (!nodes[k].far) { nb = nodes[k]; break; }
-      var dx = s.kx - nb.kx, dy = s.ky - nb.ky, len = Math.sqrt(dx * dx + dy * dy) || 1;
-      var ux = dx / len, uy = dy / len, t = 1e9, wall = 'x', tt;
-      var x0 = nb.bx, y0 = nb.by;
-      if (ux > 0) { tt = (W - m - x0) / ux; if (tt < t) { t = tt; wall = 'x'; } } else if (ux < 0) { tt = (m - x0) / ux; if (tt < t) { t = tt; wall = 'x'; } }
-      if (uy > 0) { tt = (H - m - 40 - y0) / uy; if (tt < t) { t = tt; wall = 'y'; } } else if (uy < 0) { tt = (m + 26 - y0) / uy; if (tt < t) { t = tt; wall = 'y'; } }
-      var label = farName(s) + ' ' + arrowOf(dx, dy) + ' ' + fmtKm(hav(s.pt, nb.pt));
-      var lw = textW(label) + 20, lh = 28;
-      var bestScore = 1e18, bestX = x0 + ux * t, bestY = y0 + uy * t, bestLab = null;
-      var offs = [0, 26, -26, 52, -52, 78, -78, 104, -104, 130, -130, 160, -160, 190, -190];
-      var ix = x0 + ux * t, iy = y0 + uy * t, cands = [];
-      offs.forEach(function (o) {
-        var px = ix, py = iy;
-        if (wall === 'x') py = Math.max(m + 26, Math.min(H - m - 40, py + o));
-        else px = Math.max(m, Math.min(W - m, px + o));
-        cands.push({ px: px, py: py, pen: Math.abs(o) * 0.3 });
-      });
-      [[m, m + 26], [W / 2, m + 26], [W - m, m + 26], [W - m, H / 2], [W - m, H - m - 40], [W / 2, H - m - 40], [m, H - m - 40], [m, H / 2]].forEach(function (c) {
-        cands.push({ px: c[0], py: c[1], pen: Math.hypot(c[0] - ix, c[1] - iy) * 0.3 });
-      });
-      var nbs = [nodes[idx - 1], nodes[idx + 1]].filter(function (q) { return q && !q.far; });
-      cands.forEach(function (c) {
-        [1, -1].forEach(function (side) {
-          var lx = Math.max(4, Math.min(W - lw - 4, c.px - lw / 2));
-          var ly = side > 0 ? c.py + R + 4 : c.py - R - 4 - lh;
-          var rect = { x: lx, y: ly, w: lw, h: lh };
-          var bad = { x: c.px - R, y: c.py - R, w: 2 * R, h: 2 * R };
-          var sc = 0;
-          obst.concat(fixed).forEach(function (r) {
-            var inf = { x: r.x - 6, y: r.y - 6, w: r.w + 12, h: r.h + 12 };
-            sc += overlap(rect, inf) * 2 + overlap(bad, inf) * 2;
-          });
-          nearLines.forEach(function (l) { sc += (segHits(l[0], l[1], l[2], l[3], rect) + segHits(l[0], l[1], l[2], l[3], bad)) * 60; });
-          nbs.forEach(function (q) { sc += segHits(c.px, c.py, q.x, q.y, rect) * 60; });
-          if (ly < 4 || ly + lh > H - 4) sc += 5000;
-          sc += c.pen;
-          if (sc < bestScore) { bestScore = sc; bestX = c.px; bestY = c.py; bestLab = rect; }
-        });
-      });
-      s.bx = bestX; s.by = bestY; s.nb = nb;
-      s.fl = { x: bestLab.x, y: bestLab.y, w: bestLab.w, h: bestLab.h, text: label };
-      obst.push({ x: bestX - R, y: bestY - R, w: 2 * R, h: 2 * R });
-      obst.push(bestLab);
-    });
-    var lines = [];
-    for (i = 1; i < nodes.length; i++) {
-      var p = nodes[i - 1], q = nodes[i];
-      lines.push([p.far ? p.bx : p.x, p.far ? p.by : p.y, q.far ? q.bx : q.x, q.far ? q.by : q.y]);
-    }
-    var placed = [], stat = { ell: 0, clip: 0, ov: 0, ln: 0 };
-    near.forEach(function (s, ni) {
-      var pre = s.sh ? '출발·' + s.n + ' ' : '', pw = textW(pre);
-      var full = pre + shortName(s.name, 999), mid = pre + shortName(s.name, 136 - pw), compact = pre + shortName(s.name, 76 - pw);
-      if (!shortName(s.name, 999)) { if (!pre) return; full = mid = compact = pre.replace(/\s+$/, ''); }
-      var variants = [full];
-      if (mid !== full) variants.push(mid);
-      if (compact !== mid) variants.push(compact);
-      var th = 22, gap = 5, best = null, bs = 1e18;
-      var pdx = s.bx - s.x, pdy = s.by - s.y, pl = Math.sqrt(pdx * pdx + pdy * pdy);
-      variants.forEach(function (text, vi) {
-        var tw = textW(text) + 4;
-        var dirs = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-        dirs.forEach(function (dv, di) {
-          var ux = dv[0], uy = dv[1], d = ux && uy ? (s.rad + gap) / 1.4142 : s.rad + gap;
-          var x = s.bx + ux * d - (ux < 0 ? tw : ux > 0 ? 0 : tw / 2);
-          var y = s.by + uy * d - (uy < 0 ? th : uy > 0 ? 0 : th / 2);
-          var rect = { x: x, y: y, w: tw, h: th }, sc = di * 1.5 + vi * 150;
-          if (/…$/.test(text)) sc += 900;
-          if (pl > s.rad * 0.7) sc -= (ux * pdx + uy * pdy) / pl * 6;
-          if (rect.x < 3) sc += (3 - rect.x) * 40;
-          if (rect.x + rect.w > W - 3) sc += (rect.x + rect.w - W + 3) * 40;
-          if (rect.y < 3 || rect.y + rect.h > H - 3) sc += 3000;
-          obst.forEach(function (r, oi) {
-            if (oi === ni) return;
-            sc += overlap(rect, r) * 6 + overlap(rect, { x: r.x - 12, y: r.y - 12, w: r.w + 24, h: r.h + 24 }) * 0.6;
-          });
-          fixed.concat(placed).forEach(function (r) { sc += overlap(rect, r) * 6; });
-          lines.forEach(function (l) { sc += segHits(l[0], l[1], l[2], l[3], rect) * 24; });
-          if (sc < bs) { bs = sc; best = { x: Math.max(3, Math.min(W - 3 - tw, x)), y: y, w: tw, h: th, text: text, clip: x < 3 || x + tw > W - 3 }; }
-        });
-      });
-      var ovl = 0;
-      obst.forEach(function (r, oi) { if (oi !== ni) ovl += overlap(best, r); });
-      fixed.concat(placed).forEach(function (r) { ovl += overlap(best, r); });
-      if (ovl > 4) stat.ov++;
-      var lh2 = 0;
-      lines.forEach(function (l) { lh2 += segHits(l[0], l[1], l[2], l[3], best); });
-      if (lh2 > 3) stat.ln++;
-      s.nm = best;
-      placed.push(best);
-      if (/…$/.test(best.text)) stat.ell++;
-      if (best.clip) stat.clip++;
-    });
-    return stat;
-  }
-
-  function geoSVG(seg, W, H) {
-    var G = window.HONEYMOON_GEO, key = GEOKEY[seg.city.name], c = G && key && G[key], P = seg.P;
-    if (!c || !P) return '';
-    function pr(p) {
-      return [W / 2 + ((p[1] - P.lon0) * P.cs * 111.32 - P.cx) * P.scale, P.oy + ((P.lat0 - p[0]) * 110.574 - P.cy) * P.scale];
-    }
-    function path(pts, close) {
-      var xs = [], ys = [], d = '';
-      pts.forEach(function (p, i) {
-        var q = pr(p);
-        xs.push(q[0]); ys.push(q[1]);
-        d += (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1);
-      });
-      return { d: d + (close ? 'Z' : ''), x0: Math.min.apply(null, xs), x1: Math.max.apply(null, xs), y0: Math.min.apply(null, ys), y1: Math.max.apply(null, ys) };
-    }
-    function seen(o) { return o.x1 > -10 && o.x0 < W + 10 && o.y1 > -10 && o.y0 < H + 10; }
-    function polys(list) {
-      var d = '';
-      (list || []).forEach(function (poly) {
-        var outer = path(poly[0], true);
-        if (!seen(outer)) return;
-        d += outer.d;
-        poly.slice(1).forEach(function (r) { d += path(r, true).d; });
-      });
-      return d;
-    }
-    function lines(list) {
-      var d = '';
-      (list || []).forEach(function (l) {
-        var o = path(l.line, false);
-        if (seen(o)) d += o.d;
-      });
-      return d;
-    }
-    var rw = Math.max(6, Math.min(14, P.scale * 0.045)).toFixed(1);
-    var out = '<g class="geo"><path class="gs" fill-rule="evenodd" d="' + polys(c.sea) + '"/><path class="gg" fill-rule="evenodd" d="' + polys(c.green) + '"/><path class="gs" fill-rule="evenodd" d="' + polys(c.water) + '"/><path class="gro" style="stroke-width:' + rw + 'px" d="' + lines(c.roads) + '"/><path class="gri" d="' + lines(c.rivers) + '"/></g>';
-    return out + '<text class="att" x="' + (W - 8) + '" y="' + (H - 10) + '" text-anchor="end">© OpenStreetMap</text>';
-  }
-
-  function mapSVG(seg, sel) {
+    var xs = near.map(function (s) { return s.kx; }), ys = near.map(function (s) { return s.ky; });
+    var bw = Math.max(Math.max.apply(null, xs) - Math.min.apply(null, xs), 0.5), bh = Math.max(Math.max.apply(null, ys) - Math.min.apply(null, ys), 0.35);
     var W = Math.min(480, window.innerWidth || 375);
-    if (!layout(seg, W)) return '';
-    var H = seg.H, out = '<svg class="map" viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img" aria-label="' + esc(seg.city.name) + ' 약도">';
-    out += geoSVG(seg, W, H);
-    var nodes = (seg.start ? [seg.start] : []).concat(seg.stops), i, lines = '', heads = '';
-    var P = seg.P;
-    function prj(c) {
-      return [W / 2 + ((c[0] - P.lon0) * P.cs * 111.32 - P.cx) * P.scale, P.oy + ((P.lat0 - c[1]) * 110.574 - P.cy) * P.scale];
-    }
-    for (i = 1; i < nodes.length; i++) {
-      var a = nodes[i - 1], b = nodes[i];
-      var ax = a.far ? a.bx : a.x, ay = a.far ? a.by : a.y, bx = b.far ? b.bx : b.x, by = b.far ? b.by : b.y;
-      var li = a.far || b.far ? null : legInfo(a, b);
-      if (li && li.coords) {
-        lines += '<polyline class="rt" fill="none" points="' + li.coords.map(function (c) { var q = prj(c); return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '"/>';
-      } else {
-        lines += '<line class="rt' + (a.far || b.far ? ' dsh' : ' ap') + '" x1="' + ax.toFixed(1) + '" y1="' + ay.toFixed(1) + '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) + '"/>';
-      }
-      if (Math.hypot(bx - ax, by - ay) > 52) {
-        var ang = Math.atan2(by - ay, bx - ax) * 180 / Math.PI;
-        heads += '<path class="hd" d="M-5 -5L5 0L-5 5" transform="translate(' + ((ax + bx) / 2).toFixed(1) + ',' + ((ay + by) / 2).toFixed(1) + ') rotate(' + ang.toFixed(1) + ')"/>';
-      }
-    }
-    out += lines + heads;
-    nodes.forEach(function (s) {
-      if (!s.far && !s.alias) {
-        out += '<circle class="pt st-' + s.state + '" cx="' + s.x.toFixed(1) + '" cy="' + s.y.toFixed(1) + '" r="3.5"/>';
-        if (Math.hypot(s.bx - s.x, s.by - s.y) > s.rad * 0.7) out += '<line class="ld" x1="' + s.x.toFixed(1) + '" y1="' + s.y.toFixed(1) + '" x2="' + s.bx.toFixed(1) + '" y2="' + s.by.toFixed(1) + '"/>';
-      }
-    });
-    nodes.forEach(function (s) {
-      if (s.alias) return;
-      var cls = 'bd st-' + s.state + ((sel === s.n || (sel === 0 && s.sh)) ? ' sel' : '') + (s.n === 0 ? ' start' : '');
-      var pos = 'translate(' + s.bx.toFixed(1) + ',' + s.by.toFixed(1) + ')';
-      if (s.n === 0) out += '<g class="' + cls + '" data-stop="0" transform="' + pos + '"><rect x="-' + RS + '" y="-' + RS + '" width="' + 2 * RS + '" height="' + 2 * RS + '"/></g>';
-      else out += '<g class="' + cls + '" data-stop="' + s.n + '" transform="' + pos + '"><circle r="' + R + '"/><text y="5.5">' + s.n + '</text></g>';
-      if (s.fl) out += '<g class="fl"><rect x="' + s.fl.x.toFixed(1) + '" y="' + s.fl.y.toFixed(1) + '" width="' + s.fl.w.toFixed(1) + '" height="' + s.fl.h + '"/><text x="' + (s.fl.x + 10).toFixed(1) + '" y="' + (s.fl.y + 19).toFixed(1) + '">' + esc(s.fl.text) + '</text></g>';
-      if (s.nm) out += '<text class="nm" x="' + s.nm.x.toFixed(1) + '" y="' + (s.nm.y + 16).toFixed(1) + '">' + esc(s.nm.text) + '</text>';
-    });
-    var by0 = H - 14;
-    out += '<g class="sc"><path d="M12 ' + by0 + 'h' + seg.barPx.toFixed(1) + 'M12 ' + (by0 - 6) + 'v12M' + (12 + seg.barPx).toFixed(1) + ' ' + (by0 - 6) + 'v12"/><text x="' + (12 + seg.barPx + 8).toFixed(1) + '" y="' + (by0 + 5) + '">' + fmtKm(seg.barKm) + '</text></g>';
-    out += '<g class="nth" transform="translate(' + (W - 22) + ',24)"><path d="M0 -14L6 4L0 0L-6 4Z"/><text y="22" text-anchor="middle">N</text></g>';
-    return out + '</svg>';
+    seg.H = Math.max(300, Math.min(400, Math.round((W - 88) * bh / bw + 104)));
+    return true;
   }
 
   var segSpecs = {};
@@ -579,7 +328,7 @@
   var mapStat = '';
 
   function mapSpec(seg, date) {
-    var city = GEOKEY[seg.city.name];
+    var city = MAPKEY[seg.city.name];
     if (!city) return null;
     var nodes = (seg.start ? [seg.start] : []).concat(seg.stops), items = [], index = new Map(), legs = [], fars = [];
     function urlOf(s) {
@@ -616,12 +365,11 @@
   }
 
   function mapBlock(seg, date) {
-    var svg = mapSVG(seg, null);
-    if (!svg) return '';
-    var spec = window.HoneymoonDayMap ? mapSpec(seg, date) : null;
-    if (!spec) return svg;
+    if (!prepare(seg)) return '';
+    var spec = mapSpec(seg, date);
+    if (!spec) return '';
     segSpecs[spec.key] = spec;
-    return '<div class="mv" data-key="' + esc(spec.key) + '">' + svg + '</div>';
+    return '<div class="mv' + (window.HoneymoonDayMap ? '' : ' fail') + '" data-key="' + esc(spec.key) + '" style="height:' + seg.H + 'px" role="region" aria-label="' + esc(seg.city.name) + ' 지도"><p class="mx">지도를 불러오지 못했어요</p></div>';
   }
 
   function specSig(sp) {
@@ -634,6 +382,14 @@
     if (row) toRow(row);
   }
 
+  function paintMap(ent) {
+    var host = ent.host;
+    if (!host) return;
+    var ok = ent.ok && !ent.failed;
+    host.classList.toggle('ok', ok);
+    host.classList.toggle('fail', !ok && (ent.failed || !!ent.waited));
+  }
+
   function mountMaps() {
     var DM = window.HoneymoonDayMap, used = {};
     if (!DM) return;
@@ -644,15 +400,15 @@
       if (!ent) {
         ent = DM.mount(spec, { textW: textW, shortName: shortName, overlap: overlap, segHits: segHits });
         ent.sig = specSig(spec);
-        ent.onState = function (e) { if (e.host) e.host.classList.toggle('ok', e.ok && !e.failed); };
+        ent.onState = paintMap;
+        setTimeout(function () { ent.waited = true; paintMap(ent); }, 8000);
         ent.onSelect = function (it) { selectRow(ent, it); };
         maps[key] = ent;
       } else ent.update(spec);
       used[key] = 1;
       ent.host = host;
-      if (ent.failed) return;
-      host.appendChild(ent.el);
-      host.classList.toggle('ok', ent.ok);
+      if (!ent.failed) host.appendChild(ent.el);
+      paintMap(ent);
       if (ent.ok) ent.relayout();
     });
     Object.keys(maps).forEach(function (k) {
@@ -791,8 +547,8 @@
         }
         li += rowHTML(r);
       });
-      var svg = sg.stops.length ? mapBlock(sg, day.date) : '';
-      out += '<section class="seg" data-seg="' + sg.index + '"><h2 class="city">' + esc(sg.city.name) + '<small>' + sg.rows.length + '건</small></h2>' + (svg ? '<div class="mb">' + svg + '</div>' : '<div class="nomap">약도에 표시할 장소가 없어요</div>') + '<ol>' + li + '</ol></section>';
+      var map = sg.stops.length ? mapBlock(sg, day.date) : '';
+      out += '<section class="seg" data-seg="' + sg.index + '"><h2 class="city">' + esc(sg.city.name) + '<small>' + sg.rows.length + '건</small></h2>' + (map ? '<div class="mb">' + map + '</div>' : '<div class="nomap">지도에 표시할 장소가 없어요</div>') + '<ol>' + li + '</ol></section>';
     });
     return out + statLine() + '<div class="end"></div>';
   }
@@ -861,8 +617,8 @@
     }
     if (cur) out += '<div class="cr">진행 중 · ' + esc(cur.s.time) + ' ' + esc(cur.p.head) + '</div>';
     var seg = day.segs[(nrow || cur || day.rows[0]).seg];
-    var svg = seg.stops.length ? mapBlock(seg, day.date) : '';
-    if (svg) out += '<div class="mapbox">' + svg + '</div>';
+    var map = seg.stops.length ? mapBlock(seg, day.date) : '';
+    if (map) out += '<div class="mapbox">' + map + '</div>';
     out += stayCard(n.date, '오늘 묵는 곳');
     var rest = day.rows.filter(function (r) { return r.state === 'fut' && r.s !== nxt; });
     out += '<div class="sec">오늘 남은 일정</div>' + (rest.length ? '<ul class="mini">' + rest.slice(0, 6).map(function (r) {
@@ -923,12 +679,7 @@
     if (!row) return;
     [].forEach.call(document.querySelectorAll('.row.on'), function (r) { r.classList.remove('on'); });
     row.classList.add('on');
-    [].forEach.call(document.querySelectorAll('g.bd.sel'), function (g) { g.classList.remove('sel'); });
     var sec = row.closest('section'), host = sec && sec.querySelector('.mv');
-    if (row.dataset.stop !== undefined) {
-      var g = sec && sec.querySelector('g.bd[data-stop="' + row.dataset.stop + '"]');
-      if (g) g.classList.add('sel');
-    }
     Object.keys(maps).forEach(function (k) {
       var on = host && host.dataset.key === k && row.dataset.stop !== undefined;
       maps[k].select(on ? +row.dataset.stop : null);
