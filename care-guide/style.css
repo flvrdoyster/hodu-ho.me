@@ -1,0 +1,235 @@
+/* 최호두 돌봄 가이드 — 토큰과 규칙은 STYLE-GUIDE.md
+   화면: 한 열(휴대폰에서 체크). 인쇄: A4 한 장 2단(@media print). */
+
+@font-face {
+  font-family: "Montserrat";
+  src: url("fonts/montserrat.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --ink: #262626;
+  --muted: #727272;
+  --faint: #b2b2b2;
+  --line: #e4e4e4;
+  --paper: #ffffff;
+  --latin: "Montserrat", "Pretendard Variable", sans-serif;
+  --sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.page {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 28px 20px calc(32px + env(safe-area-inset-bottom));
+}
+
+p, ul { margin: 0; }
+strong { font-weight: 700; }
+a { color: inherit; text-underline-offset: 3px; }
+ul { padding-left: 1.1em; }
+li { margin-bottom: 4px; }
+li::marker { font-size: .8em; }
+
+.print-only { display: none; }
+
+/* 머리 */
+.head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 16px;
+  padding-bottom: 16px;
+  border-bottom: 3px solid var(--ink);
+}
+.photo { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; }
+.name {
+  font-family: var(--latin);
+  font-size: 32px;
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+.name b { font-weight: 900; letter-spacing: .08em; }
+h1 { margin: 6px 0 0; font-size: 16px; font-weight: 700; line-height: 1.4; }
+.meta {
+  grid-column: 1 / -1;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* 섹션 제목 */
+section { margin-top: 32px; }
+h2 { margin: 0 0 10px; font-size: 21px; font-weight: 800; line-height: 1.35; }
+.en {
+  margin-left: 4px;
+  font-family: var(--latin);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .2em;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.note { margin-bottom: 4px; font-size: 15px; font-weight: 700; }
+
+/* 매일 할 일 카드 */
+.cards { display: grid; gap: 12px; margin-top: 12px; }
+.card {
+  padding: 14px 16px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+}
+.card h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.card label { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; }
+.card input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: var(--paper);
+  cursor: pointer;
+}
+.card input:checked {
+  background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 18px no-repeat;
+}
+.tag {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+/* 연락 상자 */
+.call {
+  padding: 20px 20px 18px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.call h2 { font-size: 19px; }
+.call .en { color: var(--faint); }
+.vet { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--muted); }
+.vet p { margin: 0; }
+.vet .sub { color: var(--faint); font-size: 15px; }
+.vet-name { margin-top: 4px !important; font-weight: 700; }
+.tel {
+  display: inline-block;
+  font-family: var(--latin);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.vet .alt { margin-top: 8px; }
+
+/* 꼬리 */
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 36px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+.more { flex: 1; }
+.brand {
+  font-family: var(--latin);
+  font-size: 11px;
+  letter-spacing: .25em;
+  color: var(--faint);
+  text-align: right;
+}
+
+/* ───────── 인쇄: A4 한 장, 2단 ───────── */
+@page { size: A4; margin: 12mm 14mm 10mm; }
+
+@media print {
+  .print-only { display: block; }
+  .screen-only { display: none; }
+
+  body { font-size: 10pt; line-height: 1.5; }
+  .page { max-width: none; padding: 0; }
+  li { margin-bottom: .8mm; }
+
+  .head {
+    grid-template-columns: auto 1fr auto;
+    gap: 0 5mm;
+    padding-bottom: 3.5mm;
+    border-bottom-width: 2.5pt;
+  }
+  .photo { width: 22mm; height: 22mm; }
+  .name { font-size: 30pt; }
+  h1 { margin-top: 1.5mm; font-size: 12pt; }
+  .meta { grid-column: auto; margin: 0; align-self: start; font-size: 9pt; text-align: right; }
+
+  section { margin-top: 6mm; }
+  h2 { margin-bottom: 2.5mm; font-size: 13pt; }
+  .en { font-size: 7.5pt; }
+
+  .daily-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4mm; }
+  .note { margin: 0; font-size: 9.5pt; }
+
+  .cards { grid-template-columns: 1fr 1fr; gap: 3.5mm; margin-top: 1mm; }
+  .card { min-height: 0; padding: 4mm 5mm 2.5mm; border-width: 1.5pt; border-radius: 3.5mm; }
+  .card h3 { margin-bottom: 2.5mm; font-size: 13.5pt; }
+  .card label { min-height: 0; gap: 3mm; }
+  .card input { width: 7mm; height: 7mm; border-width: 1.5pt; border-radius: 1.5mm; }
+  .tag { padding: .3mm 2mm; border-radius: 1.2mm; font-size: 9pt; }
+  .card ul { font-size: 10pt; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .col > section:first-child { margin-top: 5mm; }
+  .col ul, .col p { font-size: 9.5pt; }
+
+  .call { break-inside: avoid; margin-top: 6mm; padding: 5mm 5mm 4mm; border-radius: 3.5mm; }
+  .call h2 { font-size: 11.5pt; }
+  .vet { margin-top: 3mm; padding-top: 3mm; }
+  .vet .sub { font-size: 8.5pt; }
+  .vet-name { font-size: 10pt; }
+  .tel { font-size: 15pt; text-decoration: none; }
+  .vet .alt { margin-top: 1.5mm; }
+  .vet a { text-decoration: none; }
+
+  .foot { break-inside: avoid; margin-top: 5mm; padding-top: 3.5mm; gap: 4mm; font-size: 9.5pt; border-top-width: .75pt; }
+  .qr { width: 17mm; height: 17mm; image-rendering: pixelated; }
+  .brand { font-size: 7pt; }
+}
