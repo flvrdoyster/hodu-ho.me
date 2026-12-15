@@ -41,8 +41,8 @@
 - 머리: 사진(22mm 원) · 이름과 h1 · 오른쪽 정렬 보조 글. 아래 2.5pt ink 선.
 - 매일 할 일: 제목 오른쪽에 보관장 안내. 카드 2×2, 간격 3.5mm.
 - 아래 2단(`.cols`, 간격 6mm): 왼쪽 위험한 장소 · 걱정 안 해도 돼요, 오른쪽 안 보일 때 · 연락 상자.
-- 꼬리: QR(17mm, 구글 문서 자세한 가이드) · 안내 글 · `HODU CARE GUIDE`.
-- 화면에서는 QR과 `HODU CARE GUIDE`를 숨기고(`.print-only`), QR 대신 같은 문서로 가는 링크를 보인다(`.screen-only`).
+- 꼬리: QR(17mm, 이 페이지 주소) · 안내 글 · `HODU CARE GUIDE`.
+- 화면에서는 QR과 `HODU CARE GUIDE`를 숨기고(`.print-only`), 대신 구글 문서 자세한 가이드 링크를 보인다(`.screen-only`).
 
 ## 컴포넌트
 

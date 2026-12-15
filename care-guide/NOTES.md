@@ -5,6 +5,7 @@
 - **주 용도: A4 인쇄.** 브라우저에서 열고 인쇄하면 A4 한 장 2단으로 나온다. 인쇄 창에서 "머리글과 바닥글"은 끄고, "배경 그래픽"은 켠다(검은 태그·연락 상자).
 - **보조 용도: 휴대폰.** 같은 내용이 한 열로 쌓이고, 매일 할 일 체크박스를 누를 수 있다(새로고침하면 풀린다).
 - 내용 원본은 `index.html`이다. 고칠 때는 HTML의 해당 문장만 바꾸고, 인쇄 미리보기에서 한 장인지 확인한다.
-- 자세한 설명은 구글 문서 「최호두 돌봄 가이드」에 있다. 인쇄본은 QR(`qr.png`)로, 화면은 링크로 연결한다. 문서 주소가 바뀌면 둘 다 고친다.
-- 파일: `index.html`, `style.css`(`STYLE-GUIDE.md` 참고), `hodu.jpg`(머리 사진), `qr.png`, `favicon.png`, `fonts/`(Montserrat, OFL).
+- 인쇄본의 QR(`qr.svg`)은 이 페이지 주소 `https://hodu-ho.me/care-guide/`다. 주소가 바뀌면 QR을 다시 만든다.
+- 자세한 설명은 구글 문서 「최호두 돌봄 가이드」에 있다. 화면 꼬리의 "자세한 가이드 보기" 링크로만 연결한다.
+- 파일: `index.html`, `style.css`(`STYLE-GUIDE.md` 참고), `hodu.jpg`(머리 사진), `qr.svg`, `favicon.png`, `fonts/`(Montserrat, OFL).
 - 검색엔진 색인을 막는다(`noindex`).
