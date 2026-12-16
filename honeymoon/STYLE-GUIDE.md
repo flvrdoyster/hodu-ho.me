@@ -11,7 +11,7 @@
 | muted | `#66665F` | 보조 글, 시간 아래 줄, 예약 링크 |
 | line | `#D8D6CE` | 가는 구분선 |
 | hi | `#E7E5DC` | 구간 띠 바탕, 현재 보는 행 강조 |
-| accent | `#D8401D` | 현재·다음 상태 하나만 |
+| accent | `#C65A32` | 현재·다음 상태 하나만 |
 | dim | `#A5A39A` | 지난 일정, 출처 표기 |
 | white | `#FFFFFF` | 번호 원 바탕, 이름 글자 테두리 |
 | road | `#CFCCC1` | 벡터 지도 도로 |
@@ -19,6 +19,7 @@
 | map-water | `#D3DCE0` | 벡터 지도 바다·강·호수 |
 | map-green | `#DCE1D3` | 벡터 지도 공원·녹지 |
 | map-fill | `#ECEAE3` | 벡터 지도 병원·학교·공단·광장 면 |
+| icon-sand | `#F3E3C6` | 파비콘 전용(땅). 파비콘 바탕은 accent, 점은 ink |
 
 상태: 지난 일정은 회색(dim), 현재는 accent 채움, 다음은 accent 테두리, 그 외는 ink. accent는 상태 표시와 활성 탭 윗줄에만 쓴다.
 

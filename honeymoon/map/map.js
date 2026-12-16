@@ -12,7 +12,7 @@
       '.hm-pin{display:flex;align-items:center;gap:4px;transform:translateY(-50%);pointer-events:none}' +
       '.hm-n{width:22px;height:22px;border-radius:50%;background:#fff;border:1.5px solid ' + INK + ';color:' + INK + ';font:600 12px/19px Pretendard Variable,Pretendard,sans-serif;text-align:center;flex:none}' +
       '.hm-t{font:500 12px/1.2 Pretendard Variable,Pretendard,sans-serif;color:' + INK + ';white-space:nowrap;text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff}' +
-      '.hm-pin.on .hm-n{background:#D8401D;border-color:#D8401D;color:#fff}' +
+      '.hm-pin.on .hm-n{background:#C65A32;border-color:#C65A32;color:#fff}' +
       '.hm-map .maplibregl-ctrl-attrib{font-size:10px}';
     document.head.appendChild(s);
   }

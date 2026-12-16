@@ -1,6 +1,6 @@
 html{touch-action:manipulation}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-:root{--bg:#F3F2EE;--ink:#171717;--mute:#66665F;--line:#D8D6CE;--hi:#E7E5DC;--acc:#D8401D;--white:#FFFFFF;--dim:#A5A39A}
+:root{--bg:#F3F2EE;--ink:#171717;--mute:#66665F;--line:#D8D6CE;--hi:#E7E5DC;--acc:#C65A32;--white:#FFFFFF;--dim:#A5A39A}
 body{font:16px/1.5 'Pretendard Variable',Pretendard,-apple-system,sans-serif;background:var(--bg);color:var(--ink);word-break:keep-all;overflow-wrap:break-word}
 #app{max-width:480px;margin:0 auto}
 a{color:inherit}

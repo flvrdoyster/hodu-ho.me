@@ -59,7 +59,11 @@
 
 ### 파일
 
-`index.html`(껍데기·하단 탭), `style.css`, `script.js`(단일 IIFE), `daymap.js`(하루 지도 배치·마커), `routes.js`(구간 실제 경로, 없어도 동작), `weather.js`(날씨 요청·캐시·표시), `packing.js`(짐 목록 편집). 디자인은 `STYLE-GUIDE.md`. 시안은 `_drafts/`에 남겨 둔다(v2/c가 채택안).
+`index.html`(껍데기·하단 탭), `style.css`, `script.js`(단일 IIFE), `daymap.js`(하루 지도 배치·마커), `routes.js`(구간 실제 경로, 없어도 동작), `weather.js`(날씨 요청·캐시·표시), `packing.js`(짐 목록 편집), `icon.svg`·`apple-touch-icon.png`(아이콘). 디자인은 `STYLE-GUIDE.md`. 시안은 `_drafts/`에 남겨 둔다(v2/c가 채택안).
+
+### 아이콘
+
+이베리아반도 윤곽, 바르셀로나 자리의 보도블록 꽃, 마드리드·그라나다의 작은 점. 원본은 `icon.svg`이고 `apple-touch-icon.png`(180×180, 모서리 안 깎음)는 그것을 그대로 렌더한 것이다.
 
 ### 구성
 
