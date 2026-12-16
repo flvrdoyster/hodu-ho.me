@@ -10,7 +10,7 @@
   }
 
   function valid(d) {
-    return d && typeof d === 'object' && Array.isArray(d.days) && Array.isArray(d.schedule) && Array.isArray(d.bookings) && Array.isArray(d.places) && Array.isArray(d.checklist) && d.settings && typeof d.settings === 'object';
+    return d && typeof d === 'object' && Array.isArray(d.days) && Array.isArray(d.schedule) && Array.isArray(d.bookings) && Array.isArray(d.places) && d.settings && typeof d.settings === 'object';
   }
 
   function cached() {

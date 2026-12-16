@@ -671,17 +671,13 @@
       if (!map[g]) { map[g] = []; groups.push(g); }
       map[g].push(p);
     });
-    var out = '<div class="pg"><h1>짐 · 체크리스트</h1>';
+    var out = '<div class="pg"><h1>짐</h1><div id="pk"></div>';
     groups.forEach(function (g) {
-      out += '<div class="kick">' + esc(g) + '</div><ul class="bk">' + map[g].map(function (p) {
+      out += '<div class="kick pk-places">' + esc(g) + '</div><ul class="bk">' + map[g].map(function (p) {
         return '<li><h3>' + T(p.name) + '</h3>' + (p.address ? '<div class="bw">' + T(p.address) + '</div>' : '') + (p.note ? '<p>' + T(p.note) + '</p>' : '') + (p.mapQuery ? '<div class="lks">' + mapLink(clean(p.name).replace(/\s*\(.*$/, ''), p.mapQuery) + '</div>' : '') + '</li>';
       }).join('') + '</ul>';
     });
-    var done = D.checklist.filter(function (c) { return c.done; }).length;
-    out += '<div class="kick" style="margin-top:28px">체크리스트 · 완료 ' + done + ' / ' + D.checklist.length + '</div><p class="mu">체크는 구글 시트에서 바꿔요</p><ul class="ckl">' + D.checklist.map(function (c) {
-      return '<li class="' + (c.done ? 'on' : '') + '"><span class="bx">' + (c.done ? '✓' : '') + '</span><span>' + T(c.text) + '</span></li>';
-    }).join('') + '</ul></div>';
-    return out;
+    return out + '</div>';
   }
 
   function tabFromHash() {
@@ -722,6 +718,8 @@
       return '<a href="#' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</a>';
     }).join('') + '<button type="button" id="hola">Hola</button></div>';
     mountMaps();
+    var pk = document.getElementById('pk');
+    if (pk && window.HoneymoonPacking) window.HoneymoonPacking.mount(pk, D.packing || (window.HONEYMOON_DATA || {}).packing);
     if (window.HoneymoonWeather) window.HoneymoonWeather.fill();
     if (state.focus) {
       var el = app.querySelector('[data-id="' + state.focus.replace(/"/g, '') + '"]');

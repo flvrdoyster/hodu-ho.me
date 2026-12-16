@@ -22,7 +22,7 @@ window.HONEYMOON_DATA = {
     {"id":"d2-gracia","date":"2026-12-18","time":"13:30","endTime":"14:40","title":"그라시아 거리 까사 바트요·밀라 감상","place":"까사 바트요","mapQuery":"Casa Batlló, Barcelona","lat":"41.39154","lng":"2.16470","mode":"taxi","bookingId":"","note":"택시로 이동 · 낮 외관 감상, 기념 촬영"},
     {"id":"d2-taxi-guell","date":"2026-12-18","time":"14:50","endTime":"15:20","title":"택시로 구엘 공원 이동","place":"구엘 공원","mapQuery":"Park Güell, Barcelona","lat":"41.41423","lng":"2.15246","mode":"taxi","bookingId":"","note":"그라시아 거리에서 탑승 · 언덕길이라 체력 비축"},
     {"id":"d2-guell","date":"2026-12-18","time":"15:30","endTime":"17:30","title":"구엘 공원 관람","place":"구엘 공원","mapQuery":"Park Güell, Barcelona","lat":"41.41423","lng":"2.15246","mode":"","bookingId":"bk-t-guell","note":"자연 광장 파도 벤치, 도마뱀 분수 · 오후 5시부터 지중해 노을"},
-    {"id":"d2-back","date":"2026-12-18","time":"17:45","endTime":"","title":"택시로 호텔 복귀, 타파스 바 저녁","place":"라마로 호텔","mapQuery":"Lamaro Hotel Barcelona, Avinguda de la Catedral 7, Barcelona","lat":"41.38504","lng":"2.17578","mode":"taxi","bookingId":"","note":"구엘 공원에서 호텔 직행 약 20분 · 호텔 주변 고딕 지구 타파스 바에서 저녁 식사 후 휴식"},
+    {"id":"d2-back","date":"2026-12-18","time":"17:45","endTime":"","title":"택시로 호텔 복귀, 타파스 바 저녁","place":"라마로 호텔","mapQuery":"Lamaro Hotel Barcelona, Avinguda de la Catedral 7, Barcelona","lat":"41.38504","lng":"2.17578","mode":"taxi","bookingId":"","note":"구엘 공원에서 호텔 직행 약 20분 · 호텔 주변 고딕 지구 타파스 바에서 저녁 식사 후 휴식 · 다음 날 05:40 체크아웃이라 밤에 미리 정산"},
     {"id":"d3-checkout","date":"2026-12-19","time":"05:40","endTime":"06:00","title":"호텔 체크아웃, 락커에 캐리어 맡기기","place":"Sun & Moon Hostel (Bounce)","mapQuery":"Sun & Moon Hostel, Carrer de Ferran 17, Barcelona","lat":"41.38096","lng":"2.17488","mode":"walk","bookingId":"","note":"Sun & Moon Hostel(페란 거리 17), 라마로 호텔에서 도보 약 5분 · 대형 캐리어 2개 장기 보관 · Bounce 예약"},
     {"id":"d3-airport","date":"2026-12-19","time":"06:00","endTime":"06:30","title":"택시로 공항 이동","place":"바르셀로나 공항(BCN)","mapQuery":"Barcelona-El Prat Airport (BCN), Barcelona","lat":"41.28895","lng":"2.07467","mode":"taxi","bookingId":"","note":"락커 앞에서 택시 · 약 20~25분, 35~40유로 · 전날 밤 리셉션에 05:50 택시 요청 또는 FreeNow·Uber 앱 · 대안: 카탈루냐 광장 엘 코르테 잉글레스 앞 공항버스 A1(05:00부터 10분 간격, 약 35분, 1인 7~8유로)"},
     {"id":"d3-flight","date":"2026-12-19","time":"07:40","endTime":"09:15","title":"부엘링으로 그라나다 이동","place":"그라나다 공항(GRX)","mapQuery":"Federico García Lorca Granada Airport (GRX), Granada","lat":"37.18679","lng":"-3.77731","mode":"flight","bookingId":"bk-vy-0719","note":"VY1104 · BCN T1 → GRX · 탑승 07:00(마감 07:20) · 좌석 6B·6C · 위탁 수하물이 없어 수속 빠름"},
@@ -32,7 +32,7 @@ window.HONEYMOON_DATA = {
     {"id":"d3-cathedral","date":"2026-12-19","time":"11:30","endTime":"12:30","title":"대성당 광장 산책, 알카이세리아 구경","place":"그라나다 대성당","mapQuery":"Cathedral of Granada, Granada","lat":"37.17646","lng":"-3.59921","mode":"walk","bookingId":"","note":"대성당 앞 광장 · 아랍 전통 시장 알카이세리아 골목"},
     {"id":"d3-lunch","date":"2026-12-19","time":"12:30","endTime":"13:20","title":"그라나다 타파스 바 점심","place":"","mapQuery":"","lat":"","lng":"","mode":"","bookingId":"","note":"음료를 시키면 무료 타파스가 나오는 곳"},
     {"id":"d3-to-alhambra","date":"2026-12-19","time":"13:30","endTime":"13:50","title":"알함브라 궁전 이동","place":"알함브라 궁전","mapQuery":"Alhambra, Granada","lat":"37.17605","lng":"-3.58811","mode":"taxi","bookingId":"","note":"호텔 앞 누에바 광장에서 택시 또는 C30/C32 버스"},
-    {"id":"d3-alhambra","date":"2026-12-19","time":"14:00","endTime":"18:00","title":"알함브라 궁전 투어","place":"알함브라 궁전","mapQuery":"Alhambra, Granada","lat":"37.17605","lng":"-3.58811","mode":"","bookingId":"bk-t-alhambra-tour","note":"알카사바, 헤네랄리페 정원 → 15:30 나스리드 궁전 내부 · 투어 끝 무렵 해 질 녘(18시 전후)"},
+    {"id":"d3-alhambra","date":"2026-12-19","time":"14:00","endTime":"18:00","title":"알함브라 궁전 투어","place":"알함브라 궁전","mapQuery":"Alhambra, Granada","lat":"37.17605","lng":"-3.58811","mode":"","bookingId":"bk-t-alhambra-tour","note":"알카사바, 헤네랄리페 정원 → 15:30 나스리드 궁전 내부 · 투어 끝 무렵 해 질 녘(18시 전후) · 티켓 이름과 같은 여권 실물 지참"},
     {"id":"d3-albaicin","date":"2026-12-19","time":"18:30","endTime":"","title":"알바이신 야경, 샹그리아 저녁","place":"알바이신 지구","mapQuery":"Albaicín, Granada","lat":"37.18157","lng":"-3.59467","mode":"walk","bookingId":"","note":"알함브라에서 내려와 야경 감상 · 로컬 레스토랑에서 샹그리아와 저녁 식사 · 숙소 복귀 후 체크인"},
     {"id":"d4-breakfast","date":"2026-12-20","time":"08:30","endTime":"09:40","title":"안나카프리 조식, 알바이신 아침 산책","place":"안나카프리 호텔","mapQuery":"Hotel Anacapri, Calle Joaquín Costa 7, Granada","lat":"37.17651","lng":"-3.59738","mode":"","bookingId":"","note":"알바이신 하얀 골목길 · 가벼운 산책"},
     {"id":"d4-checkout","date":"2026-12-20","time":"09:50","endTime":"10:15","title":"택시로 그라나다역 이동","place":"그라나다 기차역","mapQuery":"Granada Train Station, Granada","lat":"37.18373","lng":"-3.60858","mode":"taxi","bookingId":"","note":"호텔 체크아웃 후 호텔 앞에서 탑승 · 약 10분"},
@@ -82,23 +82,7 @@ window.HONEYMOON_DATA = {
     {"id":"bk-t-prado","type":"ticket","title":"프라도 미술관 티켓","date":"2026-12-21","endDate":"","time":"","endTime":"","from":"","to":"","place":"프라도 미술관","mapQuery":"Museo Nacional del Prado, Madrid","lat":"40.41379","lng":"-3.69204","vendor":"마이리얼트립","vendorUrl":"https://www.myrealtrip.com","note":""}
   ],
   "places": [
-    {"id":"pl-sunmoon","group":"짐 보관","name":"Sun & Moon Hostel (Bounce 예약)","address":"Carrer de Ferran 17","mapQuery":"Sun & Moon Hostel, Carrer de Ferran 17, Barcelona","lat":"41.38096","lng":"2.17488","note":"12/19 05:30 맡김 → 12/22 18:30 찾음 · 가방 2개 · 24시간 리셉션"},
-    {"id":"pl-locker","group":"짐 보관","name":"Locker Barcelona (로커 바르셀로나)","address":"Carrer d'Estruc, 36","mapQuery":"Locker Barcelona, Carrer d'Estruc 36, Barcelona","lat":"41.38729","lng":"2.17224","note":"카탈루냐 광장 바로 옆, 공항버스 타는 곳 도보 2분. 카탈루냐 광장 전용 사설 락커룸 (가장 안전 & 추천 ⭐)"},
-    {"id":"pl-stow","group":"짐 보관","name":"Stow Your Bags / My Lockers","address":"","mapQuery":"Stow Your Bags, Carrer de Pau Claris 77, Barcelona","lat":"","lng":"","note":"카탈루냐 광장 인근(Pau Claris 등)에 위치한 24시간/장기 무인 전자 락커 매장으로, 스마트폰으로 예약하고 비번을 받아 며칠간 안전하게 넣어둘 수 있습니다."},
-    {"id":"pl-bounce","group":"짐 보관","name":"Bounce","address":"","mapQuery":"","lat":"","lng":"","note":"글로벌 짐 보관 앱. 원리: 주변 제휴 호텔(보관실이 큰 4성급 체인 등)이나 24시간 운영 상점에 가방당 하루 몇 유로를 내고 맡기는 서비스입니다."},
-    {"id":"pl-luggagehero","group":"짐 보관","name":"LuggageHero","address":"","mapQuery":"","lat":"","lng":"","note":"글로벌 짐 보관 앱. 원리: 주변 제휴 호텔(보관실이 큰 4성급 체인 등)이나 24시간 운영 상점에 가방당 하루 몇 유로를 내고 맡기는 서비스입니다."}
+    {"id":"pl-sunmoon","group":"짐 보관","name":"Sun & Moon Hostel (Bounce 예약)","address":"Carrer de Ferran 17","mapQuery":"Sun & Moon Hostel, Carrer de Ferran 17, Barcelona","lat":"41.38096","lng":"2.17488","note":"12/19 05:40 맡김 → 12/22 18:20 찾음 · 가방 2개 · 24시간 리셉션"}
   ],
-  "checklist": [
-    {"id":"ck-prado","text":"마드리드 프라도 미술관 (12/21)","done":true},
-    {"id":"ck-renfe","text":"그라나다 > 마드리드 고속열차 (12/20,11:04) > 오미오 앱","done":true},
-    {"id":"ck-guell","text":"바셀 구엘 공원 입장 티켓 (12/18) 오후 3시반","done":true},
-    {"id":"ck-sagrada","text":"바셀 사그라다 파밀리아 오전 첫 티켓 (12/18)","done":true},
-    {"id":"ck-hotel","text":"바셀 12/22 막밤 호텔 (아마 같은 곳)","done":true},
-    {"id":"ck-new1","text":"Bounce 락커 예약 (12/19 05:40 맡김 · 12/22 저녁 찾음, 새벽 영업 확인)","done":true},
-    {"id":"ck-new2","text":"12/22 이베리아 배낭 두께 재기 · 40×30×15cm 이하면 기내, 크면 카운터 무료 위탁","done":false},
-    {"id":"ck-new3","text":"12/19 부엘링·12/22 이베리아 온라인 체크인","done":true},
-    {"id":"ck-new5","text":"알함브라: 티켓 이름과 같은 여권 실물 지참","done":false},
-    {"id":"ck-new6","text":"12/18 밤 라마로 호텔 미리 정산 (새벽 체크아웃)","done":false},
-    {"id":"ck-new7","text":"접이식 우산 (12/17 도착 날 비 예보)","done":false}
-  ]
+  "packing":[]
 };
