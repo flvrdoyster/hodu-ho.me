@@ -251,8 +251,96 @@
     return out;
   }
 
+  const SCHEMA = [
+    { key: 'records', sheet: '정비이력', cols: [['id', 'id', 's'], ['date', '날짜', 's'], ['km', '주행거리', 'n'], ['shop', '정비소', 's'], ['shopType', '정비소유형', 's'], ['kind', '구분', 's'], ['title', '제목', 's'], ['items', '내역', 'l'], ['amount', '금액', 'n'], ['note', '메모', 's']] },
+    { key: 'parts', sheet: '교체주기', cols: [['id', 'id', 's'], ['name', '항목', 's'], ['intervalKm', '주기(km)', 'n'], ['intervalMonths', '주기(개월)', 'n'], ['lastDate', '마지막 교체일', 's'], ['lastKm', '마지막 교체 주행거리', 'n'], ['note', '메모', 's']] },
+    { key: 'inspections', sheet: '종합검사', cols: [['id', 'id', 's'], ['date', '검사일', 's'], ['km', '주행거리', 'n'], ['result', '결과', 's'], ['nextDate', '다음 검사일', 's'], ['note', '메모', 's']] },
+    { key: 'issues', sheet: '이슈', cols: [['id', 'id', 's'], ['text', '내용', 's'], ['status', '상태', 's'], ['since', '발견일', 's'], ['doneDate', '완료일', 's']] },
+    { key: 'fuel', sheet: '주유기록', cols: [['id', 'id', 's'], ['date', '날짜', 's'], ['km', '주행거리', 'n'], ['liters', '주유량(L)', 'n'], ['amount', '금액', 'n'], ['station', '주유소', 's'], ['fuelType', '유종', 's'], ['note', '메모', 's']] },
+    { key: 'policies', sheet: '자동차보험', cols: [['id', 'id', 's'], ['insurer', '보험사', 's'], ['start', '시작일', 's'], ['end', '만기일', 's'], ['premium', '보험료', 'n', 'p'], ['payMethod', '납입방법', 's', 'p'], ['coverage', '가입담보', 'l', 'p'], ['terms', '특별약관', 'l', 'p'], ['mileageStartKm', '마일리지 최초 주행거리', 'n'], ['mileageStartDate', '최초 주행거리 확인일', 's'], ['mileageLimitKm', '마일리지 약정 상한', 'n'], ['note', '메모', 's', 'p']] },
+    { key: 'taxes', sheet: '자동차세', cols: [['id', 'id', 's'], ['year', '연도', 'n'], ['period', '기분', 's'], ['paidDate', '납부일', 's'], ['amount', '금액', 'n'], ['note', '메모', 's']] },
+  ];
+  const SETTINGS = {
+    sheet: '설정', head: ['항목', '값'],
+    rows: [['plate', '차량번호', 's'], ['model', '차종 표시', 's'], ['vin', '차대번호', 's', 'p'], ['currentKm', '현재 주행거리', 'n'], ['kmDate', '주행거리 기준일', 's'], ['area.name', '날씨 지역', 's'], ['area.lat', '날씨 위도', 'n', 1], ['area.lon', '날씨 경도', 'n', 1], ['stations', '자주 가는 주유소', 'l']],
+  };
+  const CHOICES = { kind: ['repair', 'insurance', 'estimate'], shopType: ['honda', 'general'], status: ['open', 'done'], fuelType: ['휘발유', '고급휘발유'], period: ['1기', '2기', '연납'] };
+  const SHEETS = SCHEMA.map(t => t.sheet).concat(SETTINGS.sheet);
+  const blank = v => v === '' || v == null;
+
+  function castCell(v, type) {
+    if (type === 'n') {
+      if (blank(v) || typeof v === 'boolean' || (typeof v === 'string' && !v.trim())) return null;
+      const n = Number(v);
+      return isNaN(n) ? null : n;
+    }
+    const s = v == null ? '' : String(v);
+    if (type === 'l') return s.split('|').map(x => x.trim()).filter(Boolean);
+    return s;
+  }
+  function toCell(v, type) {
+    if (type === 'n') return blank(v) || isNaN(Number(v)) ? null : Number(v);
+    if (type === 'l') return Array.isArray(v) ? v.join(' | ') : String(v || '');
+    return v == null ? '' : String(v);
+  }
+  function hashId(s) {
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function fromSheets(sheets) {
+    const d = {};
+    SCHEMA.forEach(t => {
+      const g = sheets[t.sheet] || [];
+      const head = (g[0] || []).map(String);
+      const idx = t.cols.map(c => head.indexOf(c[1]));
+      d[t.key] = g.slice(1).filter(row => !row.every(blank)).map(row => {
+        const o = {};
+        t.cols.forEach((c, i) => { o[c[0]] = castCell(idx[i] < 0 ? '' : row[idx[i]], c[2]); });
+        if (!o.id) o.id = t.key + '-' + hashId(JSON.stringify(row));
+        return o;
+      });
+    });
+    const s = {};
+    (sheets[SETTINGS.sheet] || []).slice(1).forEach(row => {
+      const r = SETTINGS.rows.find(x => x[1] === String(row[0]));
+      if (!r || blank(row[1])) return;
+      const v = castCell(row[1], r[2]);
+      if (v === null) return;
+      const path = r[0].split('.');
+      if (path.length === 1) s[path[0]] = v;
+      else (s[path[0]] = s[path[0]] || {})[path[1]] = v;
+    });
+    d.settings = s;
+    return d;
+  }
+  function toSheet(key, v) {
+    if (key === 'settings') {
+      return { sheet: SETTINGS.sheet, kv: true, head: SETTINGS.head, rows: SETTINGS.rows.map(r => {
+        const path = r[0].split('.');
+        return [r[1], toCell(path.length === 1 ? v[path[0]] : (v[path[0]] || {})[path[1]], r[2]), r[2]];
+      }) };
+    }
+    const t = SCHEMA.find(x => x.key === key);
+    return { sheet: t.sheet, cols: t.cols.map(c => [c[1], c[2], CHOICES[c[0]] || null]), rows: v.map(it => t.cols.map(c => toCell(it[c[0]], c[2]))) };
+  }
+  function publicRules() {
+    const r = {};
+    const round = list => list.filter(c => typeof c[3] === 'number').reduce((o, c) => Object.assign(o, { [c[1]]: c[3] }), {});
+    SCHEMA.forEach(t => {
+      r[t.sheet] = { cols: t.cols.filter(c => c[3] !== 'p').map(c => c[1]) };
+      if (Object.keys(round(t.cols)).length) r[t.sheet].round = round(t.cols);
+    });
+    r[SETTINGS.sheet] = { rows: SETTINGS.rows.filter(x => x[3] !== 'p').map(x => x[1]), round: round(SETTINGS.rows) };
+    return r;
+  }
+  function isEmpty(d) {
+    return SCHEMA.every(t => !(d[t.key] || []).length) && !Object.keys(d.settings || {}).length;
+  }
+
   const api = {
     DAY, pd, ymd, addMonths, daysBetween, calcPart, inspectionWindow, careTips, weatherTips, fuelStats, FUEL_WIN, FUEL_MIN, stationChoices, parseReceipt,
+    SCHEMA, SHEETS, fromSheets, toSheet, publicRules, isEmpty,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CivicLogic = api;

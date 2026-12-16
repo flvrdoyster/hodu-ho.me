@@ -1,28 +1,14 @@
-const TABS = [
-  { key: 'records', sheet: '정비이력', cols: [['id', 'id', 's'], ['date', '날짜', 's'], ['km', '주행거리', 'n'], ['shop', '정비소', 's'], ['shopType', '정비소유형', 's'], ['kind', '구분', 's'], ['title', '제목', 's'], ['items', '내역', 'l'], ['amount', '금액', 'n'], ['note', '메모', 's']] },
-  { key: 'parts', sheet: '교체주기', cols: [['id', 'id', 's'], ['name', '항목', 's'], ['intervalKm', '주기(km)', 'n'], ['intervalMonths', '주기(개월)', 'n'], ['lastDate', '마지막 교체일', 's'], ['lastKm', '마지막 교체 주행거리', 'n'], ['note', '메모', 's']] },
-  { key: 'inspections', sheet: '종합검사', cols: [['id', 'id', 's'], ['date', '검사일', 's'], ['km', '주행거리', 'n'], ['result', '결과', 's'], ['nextDate', '다음 검사일', 's'], ['note', '메모', 's']] },
-  { key: 'issues', sheet: '이슈', cols: [['id', 'id', 's'], ['text', '내용', 's'], ['status', '상태', 's'], ['since', '발견일', 's'], ['doneDate', '완료일', 's']] },
-  { key: 'fuel', sheet: '주유기록', cols: [['id', 'id', 's'], ['date', '날짜', 's'], ['km', '주행거리', 'n'], ['liters', '주유량(L)', 'n'], ['amount', '금액', 'n'], ['station', '주유소', 's'], ['fuelType', '유종', 's'], ['note', '메모', 's']] },
-  { key: 'policies', sheet: '자동차보험', cols: [['id', 'id', 's'], ['insurer', '보험사', 's'], ['start', '시작일', 's'], ['end', '만기일', 's'], ['premium', '보험료', 'n'], ['payMethod', '납입방법', 's'], ['coverage', '가입담보', 'l'], ['terms', '특별약관', 'l'], ['mileageStartKm', '마일리지 최초 주행거리', 'n'], ['mileageStartDate', '최초 주행거리 확인일', 's'], ['mileageLimitKm', '마일리지 약정 상한', 'n'], ['note', '메모', 's']] },
-];
-const SETTINGS = {
-  sheet: '설정',
-  rows: [['plate', '차량번호', 's'], ['model', '차종 표시', 's'], ['vin', '차대번호', 's'], ['currentKm', '현재 주행거리', 'n'], ['kmDate', '주행거리 기준일', 's'], ['area.name', '날씨 지역', 's'], ['area.lat', '날씨 위도', 'n'], ['area.lon', '날씨 경도', 'n'], ['stations', '자주 가는 주유소', 'l']],
-};
-const CHOICES = { kind: ['repair', 'insurance', 'estimate'], shopType: ['honda', 'general'], status: ['open', 'done'], fuelType: ['휘발유', '고급휘발유'] };
+const MAX_SHEETS = 50;
 const MAX_ROWS = 3000;
+const MAX_COLS = 60;
+const MAX_RULES = 8000;
 const MAX_FAILS = 8;
 const FAIL_WINDOW = 10 * 60 * 1000;
 const MAX_TOKENS = 5;
 const MAX_IMAGE = 6 * 1024 * 1024;
 
 function setup() {
-  TABS.forEach(t => tabColumns(ensureSheet(t.sheet), t));
-  const sh = ensureSheet(SETTINGS.sheet);
-  if (sh.getLastRow() < 1) sh.getRange(1, 1, 1, 2).setValues([['항목', '값']]);
-  sh.getRange(1, 1, 1, 2).setFontWeight('bold');
-  sh.setFrozenRows(1);
+  SpreadsheetApp.getActive().getName();
 }
 
 function revokeAll() {
@@ -43,11 +29,12 @@ function doPost(e) {
     return out({ ok: false, error: 'json' });
   }
   try {
-    if (body.action === 'get') return out(authed(body.token) ? snapshot() : { ok: false, error: 'auth' });
+    if (body.action === 'get') return out(authed(body.token) ? snapshot(body.sheets) : { ok: false, error: 'auth' });
     if (body.action === 'login') return out(login(body));
     if (body.action === 'check') return out(authed(body.token) ? { ok: true, sheetUrl: SpreadsheetApp.getActive().getUrl() } : { ok: false, error: 'auth' });
     if (body.action === 'logout') return out(logout(body.token));
     if (body.action === 'save') return out(save(body));
+    if (body.action === 'rules') return out(saveRules(body));
     if (body.action === 'ocr') return out(ocr(body));
     return out({ ok: false, error: 'action' });
   } catch (err) {
@@ -128,30 +115,6 @@ function ensureSheet(name) {
   return ss.getSheetByName(name) || ss.insertSheet(name);
 }
 
-function tabColumns(sh, t) {
-  let last = sh.getLastColumn();
-  let head = last > 0 ? sh.getRange(1, 1, 1, last).getValues()[0].map(String) : [];
-  const pos = t.cols.map(c => {
-    let i = head.indexOf(c[1]);
-    if (i < 0) {
-      head.push(c[1]);
-      i = head.length - 1;
-      sh.getRange(1, i + 1).setValue(c[1]);
-    }
-    return i + 1;
-  });
-  sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
-  sh.setFrozenRows(1);
-  t.cols.forEach((c, i) => {
-    const choice = CHOICES[c[0]];
-    if (choice) {
-      const rule = SpreadsheetApp.newDataValidation().requireValueInList(choice, true).setAllowInvalid(true).build();
-      sh.getRange(2, pos[i], Math.max(sh.getMaxRows() - 1, 1), 1).setDataValidation(rule);
-    }
-  });
-  return pos;
-}
-
 function isDate(v) {
   return Object.prototype.toString.call(v) === '[object Date]';
 }
@@ -160,151 +123,165 @@ function fmtDate(d) {
   return Utilities.formatDate(d, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
 }
 
-function cast(v, type) {
-  if (type === 'n') {
-    if (v === '' || v === null || isDate(v) || (typeof v === 'string' && !v.trim())) return null;
-    const n = Number(v);
-    return isNaN(n) ? null : n;
-  }
-  if (isDate(v)) return fmtDate(v);
-  const s = v === null || v === undefined ? '' : String(v);
-  if (type === 'l') return s.split('|').map(x => x.trim()).filter(Boolean);
-  return s;
+const blank = v => v === '' || v === null;
+
+function gridOf(sh) {
+  const lr = sh.getLastRow(), lc = sh.getLastColumn();
+  if (lr < 1 || lc < 1) return [];
+  return sh.getRange(1, 1, lr, lc).getValues()
+    .map(row => row.map(v => isDate(v) ? fmtDate(v) : v))
+    .filter((row, i) => i === 0 || !row.every(blank));
 }
 
-function toCell(v, type) {
-  if (type === 'n') return v === null || v === undefined || v === '' ? '' : Number(v);
-  if (type === 'l') return Array.isArray(v) ? v.join(' | ') : String(v || '');
-  return v === null || v === undefined ? '' : String(v);
+function sheetNames(list) {
+  if (Array.isArray(list) && list.length <= MAX_SHEETS && list.every(n => typeof n === 'string' && n)) return list;
+  return SpreadsheetApp.getActive().getSheets().map(sh => sh.getName());
 }
 
-function readTab(t) {
-  const sh = SpreadsheetApp.getActive().getSheetByName(t.sheet);
-  if (!sh || sh.getLastRow() < 2) return [];
-  const vals = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues();
-  const head = vals[0].map(String);
-  const idx = t.cols.map(c => head.indexOf(c[1]));
-  const items = [];
-  vals.slice(1).forEach(row => {
-    if (row.every(v => v === '' || v === null)) return;
-    const o = {};
-    t.cols.forEach((c, i) => {
-      const v = idx[i] < 0 ? '' : row[idx[i]];
-      o[c[0]] = cast(v, c[2]);
-    });
-    if (!o.id) o.id = t.key + '-' + sha(JSON.stringify(row)).replace(/[^A-Za-z0-9]/g, '').slice(0, 8);
-    items.push(o);
-  });
-  return items;
-}
-
-function readSettings() {
-  const sh = SpreadsheetApp.getActive().getSheetByName(SETTINGS.sheet);
-  const s = {};
-  if (!sh || sh.getLastRow() < 2) return s;
-  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
-  SETTINGS.rows.forEach(r => {
-    const row = vals.find(v => String(v[0]) === r[1]);
-    if (!row || row[1] === '' || row[1] === null) return;
-    const v = cast(row[1], r[2]);
-    if (v === null) return;
-    const path = r[0].split('.');
-    if (path.length === 1) s[path[0]] = v;
-    else {
-      s[path[0]] = s[path[0]] || {};
-      s[path[0]][path[1]] = v;
-    }
-  });
-  return s;
-}
-
-function readAll() {
+function readSheets(names) {
+  const ss = SpreadsheetApp.getActive();
   const data = {};
-  TABS.forEach(t => { data[t.key] = readTab(t); });
-  data.settings = readSettings();
+  names.forEach(n => {
+    const sh = ss.getSheetByName(n);
+    data[n] = sh ? gridOf(sh) : [];
+  });
   return data;
-}
-
-function empty(data) {
-  return TABS.every(t => !data[t.key].length) && !Object.keys(data.settings).length;
 }
 
 function revOf(data) {
   return sha(JSON.stringify(data));
 }
 
-function snapshot() {
-  const data = readAll();
-  return { ok: true, rev: revOf(data), empty: empty(data), data: data };
+function snapshot(list) {
+  const data = readSheets(sheetNames(list));
+  return { ok: true, rev: revOf(data), sheets: data, rules: storedRules() };
 }
 
-const PRIVATE_POLICY = ['premium', 'payMethod', 'coverage', 'terms', 'note'];
+function storedRules() {
+  try {
+    return JSON.parse(props().getProperty('RULES')) || null;
+  } catch (err) {
+    return null;
+  }
+}
 
-function publicData(data) {
-  const pub = JSON.parse(JSON.stringify(data));
-  delete pub.settings.vin;
-  const a = pub.settings.area;
-  if (a) ['lat', 'lon'].forEach(k => { if (typeof a[k] === 'number') a[k] = Math.round(a[k] * 10) / 10; });
-  pub.policies.forEach(p => { PRIVATE_POLICY.forEach(k => { delete p[k]; }); });
+function roundTo(v, d) {
+  if (typeof v !== 'number') return v;
+  const k = Math.pow(10, d);
+  return Math.round(v * k) / k;
+}
+
+function publicSheets(data, rules) {
+  const pub = {};
+  Object.keys(rules).forEach(name => {
+    const g = data[name] || [], r = rules[name], round = r.round || {};
+    if (r.rows) {
+      pub[name] = g.filter((row, i) => i === 0 || r.rows.indexOf(String(row[0])) >= 0)
+        .map((row, i) => [row[0], i && round[row[0]] != null ? roundTo(row[1], round[row[0]]) : row[1]]);
+      return;
+    }
+    const head = (g[0] || []).map(String);
+    const keep = head.map((h, i) => r.cols.indexOf(h) >= 0 ? i : -1).filter(i => i >= 0);
+    pub[name] = g.map((row, ri) => keep.map(i => ri && round[head[i]] != null ? roundTo(row[i], round[head[i]]) : row[i]));
+  });
   return pub;
 }
 
 function publicSnapshot() {
-  const data = readAll();
-  const pub = publicData(data);
-  return { ok: true, rev: revOf(pub), empty: empty(data), data: pub };
+  const rules = storedRules();
+  if (!rules) return { ok: false, error: 'rules' };
+  const pub = publicSheets(readSheets(Object.keys(rules)), rules);
+  return { ok: true, rev: revOf(pub), sheets: pub };
 }
 
-function writeTab(t, items) {
-  const sh = ensureSheet(t.sheet);
-  const pos = tabColumns(sh, t);
-  const rows = Math.max(sh.getMaxRows() - 1, 1);
-  t.cols.forEach((c, i) => {
-    const r = sh.getRange(2, pos[i], rows, 1);
+const isStr = v => typeof v === 'string' && v.length > 0 && v.length <= 100;
+const isCell = v => v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean';
+const isStrList = (a, max) => Array.isArray(a) && a.length <= max && a.every(isStr);
+
+function validRules(r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r) || Object.keys(r).length > MAX_SHEETS) return false;
+  return Object.keys(r).every(name => {
+    const x = r[name];
+    if (!isStr(name) || !x || typeof x !== 'object') return false;
+    if (x.round && (typeof x.round !== 'object' || !Object.keys(x.round).every(k => [0, 1, 2, 3, 4, 5, 6].indexOf(x.round[k]) >= 0))) return false;
+    return x.rows ? isStrList(x.rows, MAX_ROWS) : isStrList(x.cols, MAX_COLS);
+  });
+}
+
+function saveRules(body) {
+  if (!authed(body.token)) return { ok: false, error: 'auth' };
+  const s = JSON.stringify(body.rules || null);
+  if (s.length > MAX_RULES || !validRules(body.rules)) return { ok: false, error: 'shape' };
+  props().setProperty('RULES', s);
+  return { ok: true };
+}
+
+function validChange(ch) {
+  if (!ch || !isStr(ch.sheet) || !Array.isArray(ch.rows) || ch.rows.length > MAX_ROWS) return false;
+  if (ch.kv) return isStrList(ch.head, 2) && ch.head.length === 2 && ch.rows.every(r => Array.isArray(r) && r.length === 3 && isStr(r[0]) && isCell(r[1]));
+  if (!Array.isArray(ch.cols) || !ch.cols.length || ch.cols.length > MAX_COLS) return false;
+  if (!ch.cols.every(c => Array.isArray(c) && isStr(c[0]) && (c[2] == null || isStrList(c[2], 50)))) return false;
+  return ch.rows.every(r => Array.isArray(r) && r.length === ch.cols.length && r.every(isCell));
+}
+
+function fitRows(sh, n) {
+  if (sh.getMaxRows() < n + 1) sh.insertRowsAfter(sh.getMaxRows(), n + 1 - sh.getMaxRows());
+}
+
+function writeTable(ch) {
+  const sh = ensureSheet(ch.sheet);
+  const last = sh.getLastColumn();
+  const head = last > 0 ? sh.getRange(1, 1, 1, last).getValues()[0].map(String) : [];
+  const pos = ch.cols.map(c => {
+    let i = head.indexOf(c[0]);
+    if (i < 0) {
+      head.push(c[0]);
+      i = head.length - 1;
+      sh.getRange(1, i + 1).setNumberFormat('@').setValue(c[0]);
+    }
+    return i + 1;
+  });
+  sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  const n = ch.rows.length;
+  fitRows(sh, n);
+  const all = Math.max(sh.getMaxRows() - 1, 1);
+  ch.cols.forEach((c, i) => {
+    const r = sh.getRange(2, pos[i], all, 1);
     r.clearContent();
-    if (c[2] !== 'n') r.setNumberFormat('@');
-  });
-  if (!items.length) return;
-  if (sh.getMaxRows() < items.length + 1) sh.insertRowsAfter(sh.getMaxRows(), items.length + 1 - sh.getMaxRows());
-  t.cols.forEach((c, i) => {
-    sh.getRange(2, pos[i], items.length, 1).setValues(items.map(it => [toCell(it[c[0]], c[2])]));
+    if (c[1] !== 'n') r.setNumberFormat('@');
+    if (c[2]) r.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(c[2], true).setAllowInvalid(true).build());
+    if (n) sh.getRange(2, pos[i], n, 1).setValues(ch.rows.map(row => [row[i] === null ? '' : row[i]]));
   });
 }
 
-function writeSettings(s) {
-  const sh = ensureSheet(SETTINGS.sheet);
-  sh.getRange(1, 1, 1, 2).setValues([['항목', '값']]);
+function writeKv(ch) {
+  const sh = ensureSheet(ch.sheet);
+  const n = ch.rows.length;
+  fitRows(sh, n);
+  sh.getRange(1, 1, 1, 2).setValues([ch.head]);
   sh.getRange(2, 1, Math.max(sh.getMaxRows() - 1, 1), 2).clearContent();
-  const rows = SETTINGS.rows.map(r => {
-    const path = r[0].split('.');
-    const v = path.length === 1 ? s[path[0]] : (s[path[0]] || {})[path[1]];
-    return [r[1], toCell(v, r[2])];
-  });
-  sh.getRange(2, 1, rows.length, 1).setNumberFormat('@');
-  SETTINGS.rows.forEach((r, i) => { sh.getRange(i + 2, 2).setNumberFormat(r[2] === 'n' ? 'General' : '@'); });
-  sh.getRange(2, 1, rows.length, 2).setValues(rows);
+  if (n) {
+    sh.getRange(2, 1, n, 1).setNumberFormat('@');
+    ch.rows.forEach((r, i) => { sh.getRange(i + 2, 2).setNumberFormat(r[2] === 'n' ? 'General' : '@'); });
+    sh.getRange(2, 1, n, 2).setValues(ch.rows.map(r => [r[0], r[1] === null ? '' : r[1]]));
+  }
   sh.getRange(1, 1, 1, 2).setFontWeight('bold');
   sh.setFrozenRows(1);
 }
 
 function save(body) {
   if (!authed(body.token)) return { ok: false, error: 'auth' };
-  const changes = body.changes || {};
-  const keys = TABS.map(t => t.key).concat('settings');
-  for (const k of Object.keys(changes)) {
-    if (keys.indexOf(k) < 0) return { ok: false, error: 'column' };
-    if (k !== 'settings' && (!Array.isArray(changes[k]) || changes[k].length > MAX_ROWS)) return { ok: false, error: 'shape' };
-    if (k !== 'settings' && changes[k].some(it => !it || typeof it.id !== 'string' || !it.id)) return { ok: false, error: 'id' };
-  }
+  const changes = body.changes;
+  if (!Array.isArray(changes) || changes.length > MAX_SHEETS || !changes.every(validChange)) return { ok: false, error: 'shape' };
+  const names = sheetNames(body.sheets);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    if (revOf(readAll()) !== body.rev) return { ok: false, error: 'conflict' };
-    TABS.forEach(t => { if (changes[t.key]) writeTab(t, changes[t.key]); });
-    if (changes.settings) writeSettings(changes.settings);
+    if (revOf(readSheets(names)) !== body.rev) return { ok: false, error: 'conflict' };
+    changes.forEach(ch => { if (ch.kv) writeKv(ch); else writeTable(ch); });
     SpreadsheetApp.flush();
-    const data = readAll();
-    return { ok: true, rev: revOf(data) };
+    return { ok: true, rev: revOf(readSheets(names)) };
   } finally {
     lock.releaseLock();
   }

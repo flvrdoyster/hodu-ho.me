@@ -13,7 +13,7 @@
     'saveVehicle', 'logout', 'retry', 'seed', 'copyVin',
     'quick', 'quickManual', 'quickEdit', 'quickRetry', 'quickSave', 'quickClose']);
   const ed = html => EDIT ? html : '';
-  const COLS = ['records', 'parts', 'inspections', 'issues', 'policies', 'fuel'];
+  const COLS = L.SCHEMA.map(t => t.key);
   const KEYS = COLS.concat('settings');
 
   const store = {
@@ -23,7 +23,9 @@
   };
 
   function emptyData() {
-    return { records: [], parts: [], inspections: [], issues: [], policies: [], fuel: [], settings: { currentKm: 0, plate: '', model: '' } };
+    const d = { settings: { currentKm: 0, plate: '', model: '' } };
+    COLS.forEach(c => { d[c] = []; });
+    return d;
   }
   function normalize(raw) {
     const d = emptyData();
@@ -56,19 +58,25 @@
   function dirtyKeys() { return KEYS.filter(k => JSON.stringify(D[k]) !== SYNC.snap[k]); }
 
   async function loadRemote() {
-    const r = EDIT ? await call('get', { token: SYNC.token }) : await call('get');
-    if (!r || !r.ok) throw new Error('get');
+    const r = EDIT ? await call('get', { token: SYNC.token, sheets: L.SHEETS }) : await call('get');
+    if (!r || !r.ok || (EDIT && !r.sheets)) throw new Error('get');
+    const raw = r.sheets ? L.fromSheets(r.sheets) : r.data;
     SYNC.rev = r.rev;
-    if (r.empty) {
+    if (EDIT) syncRules(r.rules);
+    if (L.isEmpty(raw)) {
       D = normalize(window.CIVIC_DATA);
       S.seedable = true;
       return false;
     }
-    const nd = normalize(r.data);
+    const nd = normalize(raw);
     const changed = JSON.stringify(nd) !== JSON.stringify(D);
     D = nd; snapshot(); SYNC.ready = true;
-    if (!EDIT) store.set(CACHE_KEY, JSON.stringify({ rev: r.rev, t: Date.now(), data: r.data }));
+    if (!EDIT) store.set(CACHE_KEY, JSON.stringify({ rev: r.rev, t: Date.now(), data: raw }));
     return changed;
+  }
+  function syncRules(cur) {
+    const want = L.publicRules();
+    if (JSON.stringify(cur || null) !== JSON.stringify(want)) call('rules', { token: SYNC.token, rules: want }).catch(() => {});
   }
 
   let queue = Promise.resolve();
@@ -76,11 +84,11 @@
     if (SYNC.blocked) return;
     const keys = dirtyKeys();
     if (!keys.length) return;
-    const changes = {}, snap = {};
-    keys.forEach(k => { changes[k] = D[k]; snap[k] = JSON.stringify(D[k]); });
+    const changes = keys.map(k => L.toSheet(k, D[k])), snap = {};
+    keys.forEach(k => { snap[k] = JSON.stringify(D[k]); });
     SYNC.status = 'saving'; renderBar();
     let r;
-    try { r = await call('save', { token: SYNC.token, rev: SYNC.rev, changes }); } catch (e) { r = { ok: false, error: 'network' }; }
+    try { r = await call('save', { token: SYNC.token, rev: SYNC.rev, sheets: L.SHEETS, changes }); } catch (e) { r = { ok: false, error: 'network' }; }
     if (r.ok) {
       SYNC.rev = r.rev;
       keys.forEach(k => { SYNC.snap[k] = snap[k]; });
@@ -173,7 +181,7 @@
     });
   }
 
-  const TABS_ALL = [['home', '요약'], ['parts', '교체 주기'], ['log', '정비 이력'], ['fuel', '주유'], ['stats', '통계'], ['data', '데이터']];
+  const TABS_ALL = [['home', '요약'], ['parts', '소모품'], ['log', '정비'], ['fuel', '주유'], ['stats', '통계'], ['data', '데이터']];
   const tabList = () => TABS_ALL.filter(t => EDIT || t[0] !== 'data');
   function renderTabs() {
     if (S.login || S.fatal) { $('#tabs').innerHTML = ''; return; }
@@ -383,15 +391,20 @@
     const chip = (k, v, l, cur) => `<button class="chip" aria-pressed="${cur === v}" data-act="${k}" data-v="${v}">${l}</button>`;
     const insp = D.inspections.slice().sort(byDateDesc);
     const pols = D.policies.slice().sort((a, b) => (b.start || '').localeCompare(a.start || ''));
-    return `<div class="bar-row"><input id="q" class="search" type="search" placeholder="제목, 정비소, 내역 검색" value="${esc(S.q)}" aria-label="정비 이력 검색">${ed('<button class="btn primary" data-act="new" data-type="record">정비 추가</button>')}</div>
+    const taxes = D.taxes.slice().sort((a, b) => (b.year || 0) - (a.year || 0) || (TAX_ORDER[b.period] || 0) - (TAX_ORDER[a.period] || 0) || (b.paidDate || '').localeCompare(a.paidDate || ''));
+    return `<div class="bar-row"><input id="q" class="search" type="search" placeholder="제목, 정비소, 내역 검색" value="${esc(S.q)}" aria-label="정비 기록 검색">${ed('<button class="btn primary" data-act="new" data-type="record">정비 추가</button>')}</div>
   <div class="chips" role="group" aria-label="구분">${chip('filter', 'all', '전체', S.filter)}${chip('filter', 'repair', '정비', S.filter)}${chip('filter', 'insurance', '보험', S.filter)}${chip('filter', 'estimate', '견적', S.filter)}</div>
   <div class="chips" role="group" aria-label="정비소 유형">${chip('shopf', 'all', '모든 정비소', S.shopf)}${chip('shopf', 'honda', '혼다 공식', S.shopf)}${chip('shopf', 'general', '일반', S.shopf)}</div>
   <div id="loglist">${logListHTML()}</div>
   <section class="mt-sec"><h2 class="sec">종합검사 ${ed('<button class="btn ghost" data-act="new" data-type="insp">추가</button>')}</h2>
   ${insp.length ? insp.map(i => `<div class="row"><div class="main"><div class="ttl">${esc(i.result || '')} <span class="date">${esc(i.date)}</span></div><div class="meta"><span class="num">${fmt(i.km)}km</span> · 다음 검사일 <span class="num">${esc(i.nextDate || '-')}</span>${i.note ? '<br>' + esc(i.note) : ''}</div></div>${ed(`<div class="end"><button class="btn ghost" data-act="edit" data-type="insp" data-id="${esc(i.id)}">수정</button></div>`)}</div>`).join('') : '<p class="hint">검사 기록이 없어요.</p>'}</section>
-  <section class="mt-sec"><h2 class="sec">자동차보험 ${ed('<button class="btn ghost" data-act="new" data-type="policy">추가</button>')}</h2>
-  ${pols.length ? pols.map(p => `<div class="row"><div class="main"><div class="ttl">${esc(p.insurer)} <span class="date">${esc(p.start || '')} ~ ${esc(p.end || '')}</span></div>${policyMeta(p)}</div>${ed(`<div class="end"><button class="btn ghost" data-act="edit" data-type="policy" data-id="${esc(p.id)}">수정</button></div>`)}</div>`).join('') : '<p class="hint">가입 기록이 없어요.</p>'}</section>`;
+  <section class="mt-sec"><h2 class="sec">보험·세금 ${ed('<span class="actions"><button class="btn ghost" data-act="new" data-type="policy">보험 추가</button><button class="btn ghost" data-act="new" data-type="tax">세금 추가</button></span>')}</h2>
+  ${pols.length || taxes.length ? '' : '<p class="hint">보험 가입이나 세금 납부 기록이 없어요.</p>'}
+  ${pols.map(p => `<div class="row"><div class="main"><div class="ttl">${esc(p.insurer)} <span class="date">${esc(p.start || '')} ~ ${esc(p.end || '')}</span></div>${policyMeta(p)}</div>${ed(`<div class="end"><button class="btn ghost" data-act="edit" data-type="policy" data-id="${esc(p.id)}">수정</button></div>`)}</div>`).join('')}
+  ${taxes.map(x => `<div class="row"><div class="main"><div class="ttl">자동차세 ${x.year ? esc(x.year) + '년 ' : ''}${esc(x.period || '')}${/기$/.test(x.period || '') ? '분' : ''}${x.paidDate ? ` <span class="date">${esc(x.paidDate)}</span>` : ''}</div>${x.note ? `<div class="meta">${esc(x.note)}</div>` : ''}</div>
+    <div class="end">${x.amount ? `<div class="num">${won(x.amount)}</div>` : ''}${ed(`<button class="btn ghost" data-act="edit" data-type="tax" data-id="${esc(x.id)}">수정</button>`)}</div></div>`).join('')}</section>`;
   }
+  const TAX_ORDER = { '연납': 1, '1기': 2, '2기': 3 };
 
   function policyMeta(p) {
     const a = [];
@@ -609,6 +622,10 @@
       { k: 'liters', l: '주유량(L)', t: 'num', req: 1, d: 1 }, { k: 'amount', l: '금액(원)', t: 'num' },
       { k: 'station', l: '주유소', t: 'station' }, { k: 'fuelType', l: '유종', t: 'sel', o: [['휘발유', '휘발유'], ['고급휘발유', '고급휘발유']] },
       { k: 'note', l: '메모', t: 'area', w: 1 }] },
+    tax: { col: 'taxes', title: '자동차세', fields: [
+      { k: 'year', l: '연도', t: 'num', req: 1 }, { k: 'period', l: '기분', t: 'sel', o: [['1기', '1기'], ['2기', '2기'], ['연납', '연납']] },
+      { k: 'paidDate', l: '납부일', t: 'date' }, { k: 'amount', l: '금액(원, 지방교육세 포함)', t: 'num', req: 1 },
+      { k: 'note', l: '메모', t: 'area', w: 1 }] },
     issue: { col: 'issues', title: '이슈', fields: [
       { k: 'text', l: '내용', t: 'area', req: 1, w: 1 }, { k: 'since', l: '발견일', t: 'date' }] },
   };
@@ -616,6 +633,7 @@
     if (type === 'record') return { date: todayStr(), km: curKm() || null, shopType: 'honda', kind: 'repair', items: [], amount: 0 };
     if (type === 'insp') return { date: todayStr(), km: curKm() || null, result: '적합' };
     if (type === 'issue') return { since: todayStr(), status: 'open' };
+    if (type === 'tax') { const t = today(); return { year: t.getUTCFullYear(), period: t.getUTCMonth() >= 6 ? '2기' : '1기', paidDate: todayStr() }; }
     if (type === 'fuel') return { date: todayStr(), km: curKm() || null, fuelType: '휘발유', station: stations()[0] || '' };
     return {};
   }
