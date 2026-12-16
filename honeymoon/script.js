@@ -531,8 +531,22 @@
     }).join('') + '</div>';
   }
 
+  function fixedName(r) {
+    var b = r.booking;
+    if ((b.type === 'flight' || b.type === 'train') && b.to) return clean(b.to) + (r.s.time === b.endTime ? ' 도착' : '행 ' + (b.type === 'train' ? '기차' : '비행기'));
+    return pname(r.s.place) || r.p.head;
+  }
+
+  function fixedHTML(day) {
+    var list = day.rows.filter(function (r) { return r.s.time && r.booking && /^(flight|train|ticket|tour)$/.test(r.booking.type); });
+    if (!list.length) return '';
+    return '<div class="fixed"><span class="fl">정해진 시간</span>' + list.map(function (r) {
+      return '<span class="fi"><button type="button" class="lk" data-row="' + esc(r.id) + '"><b>' + esc(r.s.time) + '</b>' + esc(fixedName(r)) + (schedKst(r.s) ? ' (한국 시각)' : '') + '</button></span>';
+    }).join('') + '</div>';
+  }
+
   function planHTML(day) {
-    var out = topHTML(day) + stripHTML(day);
+    var out = topHTML(day) + stripHTML(day) + fixedHTML(day);
     day.segs.forEach(function (sg) {
       if (sg.index > 0) {
         var tr = sg.rows[0], b = tr.booking;
@@ -728,7 +742,7 @@
       if (act) {
         var sec = document.querySelector('section[data-seg="' + act.seg + '"]');
         var prev = sec.previousElementSibling;
-        var anchor = prev && prev.className === 'band' ? prev : sec;
+        var anchor = prev && (prev.className === 'band' || prev.className === 'fixed') ? prev : sec;
         window.scrollTo(0, anchor.getBoundingClientRect().top + window.scrollY - 48);
         setActive(document.querySelector('[data-id="' + act.id + '"]'));
       } else {
@@ -756,6 +770,12 @@
       var i = D.days.indexOf(dayOf(state.day)) + +arr.dataset.d;
       state.day = D.days[Math.max(0, Math.min(D.days.length - 1, i))].date;
       draw(false);
+      return;
+    }
+    var fx = e.target.closest('[data-row]');
+    if (fx) {
+      var target = app.querySelector('.row[data-id="' + fx.dataset.row.replace(/"/g, '') + '"]');
+      if (target) toRow(target);
       return;
     }
     var dc = e.target.closest('[data-day]');

@@ -31,6 +31,11 @@ nav a.on::before{content:'';position:absolute;left:25%;right:25%;top:-1px;height
 .wx-now svg{flex:none}
 .wx-now b{font-size:16px;font-weight:600}
 .wx-now span{font-size:15px;color:var(--mute)}
+.fixed{padding:6px 16px 2px;border-bottom:1px solid var(--line)}
+.fixed .fl{display:block;font-size:15px;font-weight:700;color:var(--mute);margin-top:4px}
+.fixed .fi{display:block}
+.fixed .lk{display:grid;grid-template-columns:62px auto;column-gap:8px;font-weight:500}
+.fixed .lk b{font-weight:700;font-variant-numeric:tabular-nums}
 .band{background:var(--ink);color:#fff;padding:12px 16px;font-size:16px;font-weight:700;margin-top:22px}
 .band small{display:block;font-size:15px;font-weight:500;color:#D8D6CE}
 .seg{padding-top:22px}
