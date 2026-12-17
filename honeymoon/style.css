@@ -102,6 +102,10 @@ h2.city small{font-size:15px;font-weight:500;color:var(--mute);margin-left:8px;l
 .bk h3{font-size:18px;line-height:1.35;font-weight:700}
 .bk .bw{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
 .bk p{font-size:15px;color:var(--mute)}
+.ref{font-size:15px;color:var(--mute)}
+.ref button{min-width:44px;min-height:44px;border:0;background:none;cursor:pointer;text-align:left}
+.ref b{font-size:16px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.ref span{margin-left:8px}
 .pg .kick.pk-places{margin-top:32px;padding-top:8px;border-top:1px solid var(--ink)}
 #pk .pk-none,#pk .pk-warn{margin:8px 0}
 #pk section{margin-bottom:8px}

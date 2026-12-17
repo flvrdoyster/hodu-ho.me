@@ -646,6 +646,33 @@
     return b.date + ' ' + (t === null ? '99:99' : hm(t));
   }
 
+  function refHTML(ref) {
+    var parts = clean(ref).split(' · ').filter(Boolean);
+    if (!parts.length) return '';
+    return '<div class="ref">예약번호 ' + parts.map(function (p) {
+      return '<button type="button" data-copy="' + esc(p.replace(/\s*\([^)]*\)$/, '')) + '"><b>' + esc(p) + '</b></button>';
+    }).join(' · ') + '<span role="status"></span></div>';
+  }
+
+  function copyText(text, done) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) done();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+
   function bookHTML() {
     var list = D.bookings.slice().sort(function (x, y) { return bookKey(x) < bookKey(y) ? -1 : bookKey(x) > bookKey(y) ? 1 : 0; });
     return '<div class="pg"><div class="kick">예약 ' + list.length + '건</div><h1>예약</h1><ul class="bk">' + list.map(function (b) {
@@ -659,8 +686,9 @@
       if (b.note) nt.push(clean(b.note));
       var lk = '';
       if (b.mapQuery) lk += mapLink(pname(b.place || b.title), b.mapQuery);
+      if (safeUrl(b.manageUrl)) lk += '<a class="lk bkg" href="' + esc(b.manageUrl) + '" target="_blank" rel="noopener">예약 확인 ↗</a>';
       if (safeUrl(b.vendorUrl)) lk += '<a class="lk bkg" href="' + esc(b.vendorUrl) + '" target="_blank" rel="noopener">예약 · ' + T(b.vendor) + ' ↗</a>';
-      return '<li data-id="' + esc(b.id) + '"><div class="bt">' + esc(KIND[b.type] || '기타') + '</div><h3>' + esc(clean(b.title).replace(/>/g, ' → ')) + '</h3><div class="bw">' + esc(when) + '</div>' + (nt.length ? '<p>' + esc(nt.join(' · ')) + '</p>' : '') + (lk ? '<div class="lks">' + lk + '</div>' : '') + '</li>';
+      return '<li data-id="' + esc(b.id) + '"><div class="bt">' + esc(KIND[b.type] || '기타') + '</div><h3>' + esc(clean(b.title).replace(/>/g, ' → ')) + '</h3>' + refHTML(b.ref) + '<div class="bw">' + esc(when) + '</div>' + (nt.length ? '<p>' + esc(nt.join(' · ')) + '</p>' : '') + (lk ? '<div class="lks">' + lk + '</div>' : '') + '</li>';
     }).join('') + '</ul></div>';
   }
 
@@ -763,6 +791,16 @@
   });
 
   app.addEventListener('click', function (e) {
+    var cp = e.target.closest('[data-copy]');
+    if (cp) {
+      var note = cp.parentNode.querySelector('span');
+      copyText(cp.dataset.copy, function () {
+        note.textContent = '복사됨';
+        clearTimeout(note.timer);
+        note.timer = setTimeout(function () { note.textContent = ''; }, 1500);
+      });
+      return;
+    }
     var arr = e.target.closest('.arr');
     if (arr) {
       var i = D.days.indexOf(dayOf(state.day)) + +arr.dataset.d;
