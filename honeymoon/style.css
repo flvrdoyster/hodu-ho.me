@@ -110,7 +110,10 @@ h2.city small{font-size:15px;font-weight:500;color:var(--mute);margin-left:8px;l
 #pk .pk-none,#pk .pk-warn{margin:8px 0}
 #pk section{margin-bottom:8px}
 .pk-head{display:flex;align-items:center;border-top:1px solid var(--ink);margin-top:16px}
-.pk-head h2,.pk-head .pk-edit{flex:1;min-width:0;font-size:15px;font-weight:700;color:var(--mute);overflow-wrap:anywhere}
+.pk-title,.pk-head .pk-edit{flex:1;min-width:0;overflow-wrap:anywhere}
+.pk-title{padding:8px 0}
+.pk-head h2{font-size:15px;font-weight:700;color:var(--mute)}
+.pk-note{display:block;font-size:15px;font-weight:400;line-height:1.4;color:var(--mute)}
 #pk li{border-bottom:1px solid var(--line)}
 .pk-line{display:flex;align-items:center}
 .pk-line .pk-edit,.pk-name{flex:1;min-width:0}

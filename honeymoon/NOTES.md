@@ -91,7 +91,8 @@
 
 가방별 짐 목록(`packing.js`)과 짐 맡기는 곳(지도 링크).
 
-- 짐 목록은 앱에서 고치고 이 기기의 `localStorage` `honeymoon:packing`에만 저장한다(`[{id, bag, items:[{id, text}]}]`). 동기화는 없다. 저장된 값이 없을 때만 `data.packing`으로 시작하고, 한 번 저장한 뒤에는 `data.js`·시트의 새 데이터가 덮어쓰지 않는다.
+- 짐 목록은 앱에서 고치고 이 기기의 `localStorage` `honeymoon:packing`에만 저장한다(`[{id, name, note, items:[{id, name, note}]}]`). 동기화는 없다. 저장된 값이 없을 때만 `data.packing`으로 시작하고, 한 번 저장한 뒤에는 `data.js`·시트의 새 데이터가 덮어쓰지 않는다.
+- 이전 모양(가방 `bag`, 물건 `text`)이 저장돼 있으면 열 때 첫 ` · ` 앞을 `name`, 뒤를 `note`로 나눠 새 모양으로 저장한다(순서·id 유지). 바꾸기 전 원본은 `honeymoon:packing:v1`에 남긴다. 원본을 남기지 못하면 저장값을 덮어쓰지 않는다.
 - 읽을 수 없는 값은 빈 목록으로 그리고 그대로 두며, 다음 저장 직전에 `honeymoon:packing:broken`으로 옮겨 둔다.
 - iOS Safari는 7일 동안 그 사이트를 쓰지 않으면 저장소를 지울 수 있다. 홈 화면에 추가한 앱은 저장소가 Safari와 따로라서, 처음부터 한쪽에서만 입력한다.
 
@@ -147,7 +148,7 @@ Playwright `localhost:1217`(서비스 워커 켬), 375·420px: 처음 방문 뒤
   - 항공은 endDate가 도착일(귀국편 +1). 호텔은 date가 체크인, endDate가 체크아웃
   - 항공·열차는 from·to, 호텔·입장권·투어는 place·mapQuery
 - `places`: id, group(짐 보관), name, address, mapQuery, lat, lng, note. 짐 맡기기 업체
-- `packing`: id, bag, note(선택), items(문자열 배열). 보안검색 때 꺼낼 물건 같은 짧은 표시는 문자열 안에 ` · ` 뒤에 적는다. 시트에는 없는 항목이라, 시트에서 읽은 데이터에 `packing`이 없으면 `data.js` 값을 쓴다. `apps-script.gs`의 `체크리스트` 탭은 남아 있지만 앱은 읽지 않는다
+- `packing`: id, name, note, items(`{name, note}` 배열). 보안검색 때 꺼낼 물건 같은 짧은 표시는 `note`에 적는다. 시트에는 없는 항목이라, 시트에서 읽은 데이터에 `packing`이 없으면 `data.js` 값을 쓴다. `apps-script.gs`의 `체크리스트` 탭은 남아 있지만 앱은 읽지 않는다
 
 ### 좌표 (`lat`, `lng`)
 
