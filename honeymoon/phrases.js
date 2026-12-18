@@ -1,6 +1,5 @@
 window.HONEYMOON_PHRASES = [
   {"group": "인사·대답", "es": "Hola", "ko": "올라", "meaning": "안녕하세요"},
-  {"group": "인사·대답", "es": "Bon dia", "ko": "본 디아", "meaning": "좋은 아침 (카탈루냐어)", "lang": "ca-ES"},
   {"group": "인사·대답", "es": "Sí", "ko": "씨", "meaning": "네"},
   {"group": "인사·대답", "es": "No", "ko": "노", "meaning": "아니요"},
   {"group": "인사·대답", "es": "Vale", "ko": "발레", "meaning": "그래, 좋아"},
@@ -8,7 +7,6 @@ window.HONEYMOON_PHRASES = [
   {"group": "인사·대답", "es": "¿Habla inglés?", "ko": "아블라 잉글레스?", "meaning": "영어 하세요?"},
   {"group": "감사·사과", "es": "Por favor", "ko": "뽀르 파보르", "meaning": "부탁해요"},
   {"group": "감사·사과", "es": "Gracias", "ko": "그라시아스", "meaning": "고마워요"},
-  {"group": "감사·사과", "es": "Gràcies", "ko": "그라시에스", "meaning": "고마워요 (카탈루냐어)", "lang": "ca-ES"},
   {"group": "감사·사과", "es": "Perdón", "ko": "뻬르돈", "meaning": "실례합니다, 죄송해요"},
   {"group": "감사·사과", "es": "Disculpe", "ko": "디스꿀뻬", "meaning": "실례합니다 (공손하게 말 걸 때)"},
   {"group": "감사·사과", "es": "Lo siento", "ko": "로 시엔또", "meaning": "정말 미안해요"},
