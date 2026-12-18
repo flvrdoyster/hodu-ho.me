@@ -81,7 +81,7 @@ function mapRequest(req) {
 }
 
 function appRequest(req) {
-  return fetch(req).then(function (res) {
+  return fetch(req, { cache: 'no-cache' }).then(function (res) {
     if (res.ok && res.status === 200 && req.method === 'GET') {
       var copy = res.clone();
       caches.open(APP_CACHE).then(function (c) { c.put(req, copy); });

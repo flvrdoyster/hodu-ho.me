@@ -227,7 +227,7 @@ Playwright `localhost:1217`(서비스 워커 켬), 375·420px: 처음 방문 뒤
 
 ### 캐시 전략 (`sw.js`, 범위 `/honeymoon/`)
 
-- 앱 파일(html·js·css·data·routes·phrases 등): network-first, 실패하면 캐시. 온라인이면 항상 최신이라 버전 쿼리가 필요 없다.
+- 앱 파일(html·js·css·data·routes·phrases 등): network-first, 실패하면 캐시. 온라인이면 항상 최신이라 버전 쿼리가 필요 없다. 요청은 `cache: 'no-cache'`라 HTTP 캐시(서버 `max-age=600`)를 거치지 않고 매번 서버에 재검증한다(안 바뀌었으면 304).
 - `map/`(`offline.js`·`map.js` 제외)와 `vendor/`: cache-first.
 - pmtiles는 첫 Range 요청 때 전체 파일을 받아 캐시에 넣고, 이후 Range 응답은 캐시에서 잘라 206으로 준다. 서버가 Range를 지원하지 않아도 동작한다. `prefetch()`는 세 파일을 미리 받는다.
 - 서비스 워커는 첫 방문 페이지 자체를 캐시하지 못한다. 한 번 더 열어야 앱 파일이 캐시에 들어가 오프라인 새로고침이 된다.
