@@ -7,6 +7,8 @@
 | 파일 | 역할 |
 | --- | --- |
 | `data.js` | 데이터 최초 원본이자 시트를 못 읽을 때의 대체본. `window.HONEYMOON_DATA` |
+| `town-data.js` | 동네 탭 데이터(도시별 숙소·지도 범위·스팟). `window.HONEYMOON_TOWN` |
+| `town.js` | 동네 탭 지도(어두운 지도, 번호 핀, 밀어내기, 선택 막대) |
 | `NOTES.md` | 이 문서 |
 
 ## 운영 방식
@@ -59,7 +61,7 @@
 
 ### 파일
 
-`index.html`(껍데기·하단 탭), `style.css`, `script.js`(단일 IIFE), `daymap.js`(하루 지도 배치·마커), `routes.js`(구간 실제 경로, 없어도 동작), `weather.js`(날씨 요청·캐시·표시), `packing.js`(짐 목록 편집), `icon.svg`·`apple-touch-icon.png`(아이콘). 디자인은 `STYLE-GUIDE.md`. 시안은 `_drafts/`에 남겨 둔다(v2/c가 채택안).
+`index.html`(껍데기·하단 탭), `style.css`, `script.js`(단일 IIFE), `daymap.js`(하루 지도 배치·마커), `town.js`·`town-data.js`(동네 탭), `routes.js`(구간 실제 경로, 없어도 동작), `weather.js`(날씨 요청·캐시·표시), `packing.js`(짐 목록 편집), `icon.svg`·`apple-touch-icon.png`(아이콘). 디자인은 `STYLE-GUIDE.md`. 시안은 `_drafts/`에 남겨 둔다(v2/c가 채택안).
 
 ### 아이콘
 
@@ -67,7 +69,7 @@
 
 ### 구성
 
-- 탭은 해시(`#today` `#plan` `#book` `#pack`). `?now=YYYY-MM-DDTHH:MM`(마드리드 시각)으로 현재 시각을 고정하고, `?day=YYYY-MM-DD`로 일정 날짜를 고른다.
+- 탭은 해시(`#today` `#plan` `#book` `#town`). `#pack`(짐)은 하단 탭에서 뺐지만 주소로는 그대로 열리고 `honeymoon:packing*` 저장값도 건드리지 않는다. `?now=YYYY-MM-DDTHH:MM`(마드리드 시각)으로 현재 시각을 고정하고, `?day=YYYY-MM-DD`로 일정 날짜를 고른다.
 - `HoneymoonLoad(render)`가 render를 여러 번 불러도 탭·날짜·스크롤을 유지한다. 오프라인이면 상단에 안내 줄.
 - 현재 시각은 `Europe/Madrid` 기준. 한국 시각 예외 두 가지는 8시간(`KST`)을 빼서 비교한다: 출국 항공편(`type=flight`, `from=인천`)의 `time`, `mapQuery`에 Incheon이 든 일정. 단계는 출국 전 / 여행 중(출국 시각 ~ 마지막 일정 시작) / 종료 후.
 
@@ -89,12 +91,28 @@
 
 ### 짐
 
+하단 탭에서는 뺐다(`TABS`에 없음, `#pack`으로만 열림).
+
 가방별 짐 목록(`packing.js`)과 짐 맡기는 곳(지도 링크).
 
 - 짐 목록은 앱에서 고치고 이 기기의 `localStorage` `honeymoon:packing`에만 저장한다(`[{id, name, note, items:[{id, name, note}]}]`). 동기화는 없다. 저장된 값이 없을 때만 `data.packing`으로 시작하고, 한 번 저장한 뒤에는 `data.js`·시트의 새 데이터가 덮어쓰지 않는다.
 - 이전 모양(가방 `bag`, 물건 `text`)이 저장돼 있으면 열 때 첫 ` · ` 앞을 `name`, 뒤를 `note`로 나눠 새 모양으로 저장한다(순서·id 유지). 바꾸기 전 원본은 `honeymoon:packing:v1`에 남긴다. 원본을 남기지 못하면 저장값을 덮어쓰지 않는다.
 - 읽을 수 없는 값은 빈 목록으로 그리고 그대로 두며, 다음 저장 직전에 `honeymoon:packing:broken`으로 옮겨 둔다.
 - iOS Safari는 7일 동안 그 사이트를 쓰지 않으면 저장소를 지울 수 있다. 홈 화면에 추가한 앱은 저장소가 Safari와 따로라서, 처음부터 한쪽에서만 입력한다.
+
+### 동네
+
+숙소에서 걸어서 30분 안에 있는 볼거리를 "모르고 놓치지 않게" 보여 준다(코스·경로 없음). 규칙은 `STYLE-GUIDE.md` 동네 탭 절.
+
+- 도시는 바르셀로나·마드리드. 기본 도시는 오늘(`?now=` 포함) 밤 묵는 숙소의 도시: 호텔 예약 `date ≤ 오늘 < endDate`의 좌표가 속한 도시. 숙소가 없거나 지원하지 않는 도시(그라나다)면 그날 `days[].city`, 그것도 아니면 앞으로 가장 가까운 지원 도시, 그래도 없으면 지나간 가장 가까운 지원 도시, 마지막은 바르셀로나. 위 도시 전환 칸으로 바꿀 수 있고 새로고침하면 다시 기본값이다.
+- 데이터는 `town-data.js`에 미리 계산해 넣었다(시트 연동 없음). 스팟마다 `name`(한글)·`local`(현지 이름, 구글 지도 링크 글자)·`lat/lng`·`min`(도보 분, 소수 한 자리)·`m`(도보 미터)·`desc`(한 줄 설명)·`q`(구글 지도 검색어). 번호·거리 묶음(10분 안 ≤10, 10~20분 ≤20, 20~30분)은 `min` 반올림으로 코드가 정한다.
+- 숙소 기준점은 예약 `hotel` 좌표와 같다(바르셀로나 라마로 호텔 41.38504, 2.17578 / 마드리드 시르쿨로 그란비아 40.42012, -3.70080).
+- 걷는 시간·미터: OSM 도보 경로 `routing.openstreetmap.de/routed-foot`(foot 프로필, 보행 속도). `router.project-osrm.org`의 foot 프로필은 보행 속도가 아니라 쓰지 않았다. 좌표는 Nominatim(OSM)으로 찾은 값(공원·광장은 중심점이 아니라 대표 지점을 따로 잡은 곳이 있다). 30분을 넘는 곳은 뺐다(사그라다 파밀리아 36분 등. 일정에 이미 있는 곳도 30분 안이면 넣었다).
+- 설명은 위키백과(ko·en·es·ca) 요약과 위키데이터에서 확인한 사실만 줄여 한국어로 옮겼다. 휴관일·입장 시간·요금처럼 출처를 못 찾은 사실은 넣지 않았다. 비스베 다리는 소개 문서를 못 찾아 `비스베 거리에 놓인 다리.`만 썼다. 산타 카테리나 시장은 스페인어판(1844년)과 카탈루냐어판(1848년)이 달라 카탈루냐어판을 따랐다.
+- 지도는 앱의 `HoneymoonMap`(`map/map.js`)을 그대로 쓰고 `town.js`가 지도 색을 야간 색으로 바꾼다(`setPaintProperty`, 타일·스타일 파일은 그대로). 라이브러리는 `HoneymoonDayMap.libs()`로 같이 읽는다. 타일(`barcelona|madrid.pmtiles`)은 `sw.js`가 이미 도시별로 통째로 저장하므로 서비스 워커 쪽 변경은 없다. 앱 파일(`town.js`·`town-data.js`)은 `sw.js`의 network-first가 처음 읽을 때 저장한다(미리 받는 목록 없음).
+- 번호 핀·거리 원·숙소 라벨은 지도 위 DOM 덮개(`.tw-ov`)에 그리고, 지도가 움직일 때마다 화면 좌표로 다시 계산한다(밀어내기 120회, 숙소 라벨은 겹침이 가장 적은 쪽). 확대하면 핀이 제자리로 풀린다. 두 손가락 조작은 `cooperativeGestures`.
+- 지도의 번호를 누르면 위쪽 막대(구글 지도 링크)가 뜨고 목록 행이 강조된다. 목록의 번호를 누르면 지도로 올라가 그 핀이 선택된다. 빈 지도를 누르면 닫힌다.
+- 데이터 출처 표기: 지도 `© OpenStreetMap contributors, Protomaps`(지도 오른쪽 아래 `i`), 위키백과 요약을 옮겼다.
 
 ### 정해진 시간 줄
 

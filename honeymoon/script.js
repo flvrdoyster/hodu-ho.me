@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var TABS = [['today', '오늘'], ['plan', '일정'], ['book', '예약'], ['pack', '짐']];
+  var TABS = [['today', '오늘'], ['plan', '일정'], ['book', '예약'], ['town', '동네']];
   var WD = '일월화수목금토';
   var KST = 480;
   var FAR_KM = 8;
@@ -18,7 +18,10 @@
   var app = document.getElementById('app');
   var nav = document.getElementById('nav');
   var D = null;
-  var state = { tab: 'today', day: '', offline: false, focus: '', cache: null };
+  var state = { tab: 'today', day: '', offline: false, focus: '', cache: null, city: '', twSel: null };
+  var townEnt = null;
+  var TOWNKEY = { '바르셀로나': 'barcelona', '마드리드': 'madrid' };
+  var TOWNTIER = { 1: '10분 안', 2: '10~20분', 3: '20~30분' };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -710,7 +713,90 @@
 
   function tabFromHash() {
     var h = location.hash.slice(1);
-    return TABS.some(function (t) { return t[0] === h; }) ? h : 'today';
+    return h === 'pack' || TABS.some(function (t) { return t[0] === h; }) ? h : 'today';
+  }
+
+  function townData() {
+    return window.HONEYMOON_TOWN || {};
+  }
+  function townDefault() {
+    var n = nowInfo().date, i, b, c, day, list = D.days;
+    for (i = 0; i < D.bookings.length; i++) {
+      b = D.bookings[i];
+      if (b.type === 'hotel' && b.date <= n && n < b.endDate && point(b)) {
+        c = cityOf(point(b));
+        if (c && TOWNKEY[c.name]) return TOWNKEY[c.name];
+      }
+    }
+    day = dayOf(n);
+    if (day && TOWNKEY[day.city]) return TOWNKEY[day.city];
+    for (i = 0; i < list.length; i++) if (list[i].date > n && TOWNKEY[list[i].city]) return TOWNKEY[list[i].city];
+    for (i = list.length - 1; i >= 0; i--) if (list[i].date < n && TOWNKEY[list[i].city]) return TOWNKEY[list[i].city];
+    return 'barcelona';
+  }
+  function townTier(min) {
+    var r = Math.round(min);
+    return r <= 10 ? 1 : r <= 20 ? 2 : 3;
+  }
+  function townDist(m) {
+    return m < 1000 ? Math.round(m / 10) * 10 + 'm' : (m / 1000).toFixed(1) + 'km';
+  }
+  function townSpec(key) {
+    var c = townData()[key];
+    if (!c) return null;
+    var spots = c.spots.slice().sort(function (a, b) { return a.min - b.min; }).map(function (s, i) {
+      return { n: i + 1, g: townTier(s.min), name: s.name, local: s.local, lat: s.lat, lng: s.lng, min: s.min, m: s.m, desc: s.desc, q: s.q };
+    });
+    return { key: key, city: key, name: c.name, hotel: c.hotel, box: c.box, spots: spots };
+  }
+  function townHTML() {
+    var data = townData();
+    if (!state.city || !data[state.city]) state.city = townDefault();
+    var spec = townSpec(state.city), out = '<div class="tw">';
+    if (!spec) return out + '<div class="tw-top"><h1>동네</h1></div><p class="tw-note">동네 정보가 없어요</p></div>';
+    out += '<div class="tw-top"><h1>동네</h1><p>숙소 ' + esc(spec.hotel.name) + ' 기준, 걸어서 30분 안 · ' + spec.spots.length + '곳</p></div>';
+    out += '<div class="strip city">' + Object.keys(TOWNKEY).map(function (nm) {
+      var k = TOWNKEY[nm];
+      return data[k] ? '<button type="button" class="dc' + (k === state.city ? ' on' : '') + '" data-tc="' + k + '"><b>' + esc(nm) + '</b></button>' : '';
+    }).join('') + '</div>';
+    out += '<div class="tw-map" id="tw-map"><div class="tw-x">지도를 불러오지 못했어요</div></div>';
+    out += '<div class="tw-leg">' + [1, 2, 3].map(function (g) { return '<span><i class="tn g' + g + '"></i>' + TOWNTIER[g] + '</span>'; }).join('') + '</div>';
+    [1, 2, 3].forEach(function (g) {
+      var rows = spec.spots.filter(function (s) { return s.g === g; });
+      if (!rows.length) return;
+      out += '<div class="sec">' + TOWNTIER[g] + '<small>' + rows.length + '곳</small></div><ul>' + rows.map(function (s) {
+        return '<li class="row' + (s.n === state.twSel ? ' on' : '') + '" data-tn="' + s.n + '"><div class="tc"><b>' + Math.round(s.min) + '분</b><span>' + townDist(s.m) + '</span></div><button type="button" class="tn g' + g + '" data-pick="' + s.n + '" aria-label="' + s.n + '번 지도에서 보기">' + s.n + '</button><div class="cc"><h3>' + esc(s.name) + '</h3><p>' + esc(s.desc) + '</p><div class="lks">' + mapLink(s.local, s.q) + '</div></div></li>';
+      }).join('') + '</ul>';
+    });
+    return out + '</div>';
+  }
+  function killTown() {
+    if (townEnt) { townEnt.destroy(); townEnt = null; }
+  }
+  function paintTownRows() {
+    [].forEach.call(app.querySelectorAll('.tw .row'), function (r) { r.classList.toggle('on', +r.dataset.tn === state.twSel); });
+  }
+  function mountTown() {
+    var host = document.getElementById('tw-map'), TW = window.HoneymoonTown, DM = window.HoneymoonDayMap;
+    if (!host || state.tab !== 'town' || !TW || !DM) { killTown(); return; }
+    var spec = townSpec(state.city);
+    if (!spec) { killTown(); return; }
+    if (townEnt && townEnt.key !== spec.key) killTown();
+    if (!townEnt) {
+      var ent = TW.mount(spec, DM.libs);
+      ent.key = spec.key;
+      ent.sel = state.twSel;
+      ent.onSelect = function (n) { state.twSel = n; paintTownRows(); };
+      ent.onState = function (e) {
+        if (townEnt === e && e.host) e.host.classList.toggle('fail', e.failed || (!e.ok && e.waited));
+      };
+      setTimeout(function () { ent.waited = true; if (ent.onState) ent.onState(ent); }, 8000);
+      townEnt = ent;
+    }
+    townEnt.host = host;
+    host.appendChild(townEnt.el);
+    host.classList.toggle('fail', townEnt.failed || (!townEnt.ok && !!townEnt.waited));
+    if (townEnt.ok) townEnt.relayout();
   }
 
   function setActive(row) {
@@ -740,12 +826,13 @@
       if (!dayOf(state.day)) state.day = defaultDay();
       state.cache = build(state.day);
       html = planHTML(state.cache);
-    } else html = { today: todayHTML, book: bookHTML, pack: packHTML }[tab]();
+    } else html = { today: todayHTML, book: bookHTML, pack: packHTML, town: townHTML }[tab]();
     app.innerHTML = (state.offline ? '<div class="off">오프라인 — 마지막으로 받은 일정</div>' : '') + html;
     nav.innerHTML = '<div>' + TABS.map(function (t) {
       return '<a href="#' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</a>';
     }).join('') + '<button type="button" id="hola">Hola</button></div>';
     mountMaps();
+    mountTown();
     var pk = document.getElementById('pk');
     if (pk && window.HoneymoonPacking) window.HoneymoonPacking.mount(pk, D.packing || (window.HONEYMOON_DATA || {}).packing);
     if (window.HoneymoonWeather) window.HoneymoonWeather.fill();
@@ -814,6 +901,18 @@
       if (target) toRow(target);
       return;
     }
+    var tcb = e.target.closest('[data-tc]');
+    if (tcb) { state.city = tcb.dataset.tc; state.twSel = null; draw(true); return; }
+    var tpk = e.target.closest('[data-pick]');
+    if (tpk) {
+      var tn = +tpk.dataset.pick;
+      state.twSel = tn;
+      paintTownRows();
+      if (townEnt) townEnt.select(tn);
+      var mp = document.getElementById('tw-map');
+      if (mp) window.scrollTo(0, mp.getBoundingClientRect().top + window.scrollY - 8);
+      return;
+    }
     var dc = e.target.closest('[data-day]');
     if (dc) { state.day = dc.dataset.day; draw(false); return; }
     var bk = e.target.closest('[data-book]');
@@ -826,7 +925,7 @@
       if (row) toRow(row);
       return;
     }
-    if (e.target.closest('a')) return;
+    if (e.target.closest('a') || e.target.closest('.tw')) return;
     var r = e.target.closest('.row');
     if (r) setActive(r);
   });

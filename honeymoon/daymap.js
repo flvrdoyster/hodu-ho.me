@@ -328,5 +328,5 @@
     return ent;
   }
 
-  window.HoneymoonDayMap = { mount: mount };
+  window.HoneymoonDayMap = { mount: mount, libs: libs };
 })();
