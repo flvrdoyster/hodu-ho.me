@@ -7,6 +7,8 @@ window.HONEYMOON_PHRASES = [
   {"group": "인사", "es": "Muchas gracias", "ko": "무차스 그라시아스", "meaning": "정말 고마워요"},
   {"group": "인사", "es": "De nada", "ko": "데 나다", "meaning": "천만에요"},
   {"group": "인사", "es": "Perdón", "ko": "페르돈", "meaning": "죄송해요 · 실례해요"},
+  {"group": "인사", "es": "Disculpe", "ko": "디스쿨페", "meaning": "실례합니다 (공손하게 말 걸 때)"},
+  {"group": "인사", "es": "Lo siento", "ko": "로 시엔토", "meaning": "정말 미안해요 · 유감이에요"},
   {"group": "인사", "es": "Por favor", "ko": "포르 파보르", "meaning": "부탁해요"},
   {"group": "인사", "es": "Adiós", "ko": "아디오스", "meaning": "안녕히 계세요"},
   {"group": "식당", "es": "Una mesa para dos, por favor", "ko": "우나 메사 파라 도스, 포르 파보르", "meaning": "두 명 자리 부탁해요"},
@@ -42,5 +44,7 @@ window.HONEYMOON_PHRASES = [
   {"group": "도움", "es": "¿Dónde está el baño?", "ko": "돈데 에스타 엘 바뇨?", "meaning": "화장실 어디예요?"},
   {"group": "도움", "es": "¡Ayuda!", "ko": "아유다!", "meaning": "도와주세요!"},
   {"group": "카탈루냐어 (바르셀로나)", "es": "Bon dia", "ko": "본 디아", "meaning": "안녕하세요 (아침)", "lang": "ca-ES"},
-  {"group": "카탈루냐어 (바르셀로나)", "es": "Moltes gràcies", "ko": "몰테스 그라시에스", "meaning": "정말 고마워요", "lang": "ca-ES"}
+  {"group": "카탈루냐어 (바르셀로나)", "es": "Gràcies", "ko": "그라시에스", "meaning": "고마워요", "lang": "ca-ES"},
+  {"group": "카탈루냐어 (바르셀로나)", "es": "Moltes gràcies", "ko": "몰테스 그라시에스", "meaning": "정말 고마워요", "lang": "ca-ES"},
+  {"group": "카탈루냐어 (바르셀로나)", "es": "Perdó", "ko": "페르도", "meaning": "죄송해요 · 실례해요", "lang": "ca-ES"}
 ];
