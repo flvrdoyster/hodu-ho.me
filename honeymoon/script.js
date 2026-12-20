@@ -951,11 +951,15 @@
   var spEl, bigEl, lv = 0, playing = null, playTimer = 0;
 
   function phHTML() {
-    var out = '', g = '', i;
-    for (i = 0; i < PH.length; i++) {
-      var p = PH[i];
-      if (p.group !== g) { g = p.group; out += '<h3 class="sp-g">' + esc(g) + '</h3>'; }
-      out += '<div class="sp-r" data-i="' + i + '"><button type="button" class="sp-s" data-say="' + i + '"><span class="es">' + esc(p.es) + '</span><span class="sp-now">재생 중</span><span class="ko">' + esc(p.ko) + '</span><span class="mn">' + esc(p.meaning) + '</span></button><button type="button" class="sp-b" data-big="' + i + '" aria-label="크게 보기">크게</button></div>';
+    var out = '', tags = window.HONEYMOON_PHRASE_TAGS || [], t, i;
+    for (t = 0; t < tags.length; t++) {
+      var rows = '';
+      for (i = 0; i < PH.length; i++) {
+        var p = PH[i];
+        if ((p.tags || []).indexOf(tags[t]) < 0) continue;
+        rows += '<div class="sp-r" data-i="' + i + '"><button type="button" class="sp-s" data-say="' + i + '"><span class="es">' + esc(p.es) + '</span><span class="sp-now">재생 중</span><span class="ko">' + esc(p.ko) + '</span><span class="mn">' + esc(p.meaning) + '</span></button><button type="button" class="sp-b" data-big="' + i + '" aria-label="크게 보기">크게</button></div>';
+      }
+      if (rows) out += '<h3 class="sp-g">' + esc(tags[t]) + '</h3>' + rows;
     }
     return out;
   }
