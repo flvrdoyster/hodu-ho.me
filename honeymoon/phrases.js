@@ -1,11 +1,11 @@
-window.HONEYMOON_PHRASE_TAGS = ["인사", "식당", "쇼핑", "이동", "공항", "위급"];
+window.HONEYMOON_PHRASE_TAGS = ["인사", "식당", "쇼핑", "이동", "공항"];
 window.HONEYMOON_PHRASES = [
   {"tags": ["인사"], "es": "Hola", "ko": "올라", "meaning": "안녕하세요"},
   {"tags": ["인사"], "es": "Sí", "ko": "씨", "meaning": "네"},
   {"tags": ["인사"], "es": "No", "ko": "노", "meaning": "아니요"},
   {"tags": ["인사"], "es": "Vale", "ko": "발레", "meaning": "그래, 좋아"},
   {"tags": ["인사", "식당", "쇼핑"], "es": "No, gracias", "ko": "노, 그라시아스", "meaning": "괜찮아요, 고마워요"},
-  {"tags": ["인사", "이동", "공항", "위급"], "es": "¿Habla inglés?", "ko": "아블라 잉글레스?", "meaning": "영어 하세요?"},
+  {"tags": ["인사", "이동", "공항"], "es": "¿Habla inglés?", "ko": "아블라 잉글레스?", "meaning": "영어 하세요?"},
   {"tags": ["인사", "식당", "쇼핑", "이동"], "es": "Por favor", "ko": "뽀르 파보르", "meaning": "부탁해요"},
   {"tags": ["인사", "식당", "쇼핑", "이동"], "es": "Gracias", "ko": "그라시아스", "meaning": "고마워요"},
   {"tags": ["인사", "식당", "쇼핑", "이동"], "es": "Perdón", "ko": "뻬르돈", "meaning": "실례합니다, 죄송해요"},
