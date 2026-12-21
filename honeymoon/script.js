@@ -18,10 +18,16 @@
   var app = document.getElementById('app');
   var nav = document.getElementById('nav');
   var D = null;
-  var state = { tab: 'today', day: '', offline: false, focus: '', cache: null, city: '', twSel: null };
+  var state = { tab: 'today', day: '', offline: false, focus: '', cache: null, city: '', twSel: null, ref: 'hotel' };
   var townEnt = null;
   var TOWNKEY = { '바르셀로나': 'barcelona', '마드리드': 'madrid' };
   var TOWNTIER = { 1: '10분 안', 2: '10~20분', 3: '20~30분' };
+  var TOWNHERE3 = '20분 넘음';
+  var WALK_K = 1.3;
+  var WALK_MPM = 75;
+  function tierName(g, ref) {
+    return g === 3 && ref === 'here' ? TOWNHERE3 : TOWNTIER[g];
+  }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -744,28 +750,38 @@
   function townSpec(key) {
     var c = townData()[key];
     if (!c) return null;
-    var spots = c.spots.slice().sort(function (a, b) { return a.min - b.min; }).map(function (s, i) {
-      return { n: i + 1, g: townTier(s.min), name: s.name, local: s.local, lat: s.lat, lng: s.lng, min: s.min, m: s.m, desc: s.desc, q: s.q };
+    var TW = window.HoneymoonTown, me = state.ref === 'here' && TW && TW.here ? TW.here(c.box) : null;
+    if (!me) state.ref = 'hotel';
+    var kx = me ? Math.cos(me.lat * Math.PI / 180) * 111320 : 0;
+    var spots = c.spots.map(function (s) {
+      if (!me) return s;
+      var m = Math.hypot((s.lng - me.lng) * kx, (s.lat - me.lat) * 110574) * WALK_K;
+      return { name: s.name, local: s.local, lat: s.lat, lng: s.lng, min: Math.max(1, m / WALK_MPM), m: m, desc: s.desc, q: s.q, approx: true };
+    }).sort(function (a, b) { return a.min - b.min; }).map(function (s, i) {
+      return { n: i + 1, g: townTier(s.min), name: s.name, local: s.local, lat: s.lat, lng: s.lng, min: s.min, m: s.m, desc: s.desc, q: s.q, approx: !!s.approx };
     });
-    return { key: key, city: key, name: c.name, hotel: c.hotel, box: c.box, spots: spots };
+    return { key: key, city: key, name: c.name, hotel: c.hotel, box: c.box, spots: spots, ref: me ? 'here' : 'hotel', center: me ? { lat: me.lat, lng: me.lng } : null };
   }
   function townHTML() {
     var data = townData();
     if (!state.city || !data[state.city]) state.city = townDefault();
-    var spec = townSpec(state.city), out = '<div class="tw">';
+    var spec = townSpec(state.city), out = '<div class="tw' + (state.ref === 'here' ? ' here' : '') + '">';
     if (!spec) return out + '<div class="tw-top"><h1>동네</h1></div><p class="tw-note">동네 정보가 없어요</p></div>';
-    out += '<div class="tw-top"><h1>동네</h1><p>숙소 ' + esc(spec.hotel.name) + ' 기준, 걸어서 30분 안 · ' + spec.spots.length + '곳</p></div>';
+    out += '<div class="tw-top"><h1>동네</h1><p>' + (spec.ref === 'here' ? '내 위치 기준, 직선거리로 어림한 시간 · ' : '숙소 ' + esc(spec.hotel.name) + ' 기준, 걸어서 30분 안 · ') + spec.spots.length + '곳</p></div>';
     out += '<div class="strip city">' + Object.keys(TOWNKEY).map(function (nm) {
       var k = TOWNKEY[nm];
       return data[k] ? '<button type="button" class="dc' + (k === state.city ? ' on' : '') + '" data-tc="' + k + '"><b>' + esc(nm) + '</b></button>' : '';
     }).join('') + '</div>';
+    out += '<div class="strip city rf">' + [['hotel', '숙소 기준'], ['here', '내 위치 기준']].map(function (r) {
+      return '<button type="button" class="dc' + (r[0] === spec.ref ? ' on' : '') + '" data-tr="' + r[0] + '"><b>' + r[1] + '</b></button>';
+    }).join('') + '</div>';
     out += '<div class="tw-map" id="tw-map"><div class="tw-x">지도를 불러오지 못했어요</div></div>';
-    out += '<div class="tw-leg">' + [1, 2, 3].map(function (g) { return '<span><i class="tn g' + g + '"></i>' + TOWNTIER[g] + '</span>'; }).join('') + '</div>';
+    out += '<div class="tw-leg">' + [1, 2, 3].map(function (g) { return '<span><i class="tn g' + g + '"></i>' + tierName(g, spec.ref) + '</span>'; }).join('') + '</div>';
     [1, 2, 3].forEach(function (g) {
       var rows = spec.spots.filter(function (s) { return s.g === g; });
       if (!rows.length) return;
-      out += '<div class="sec">' + TOWNTIER[g] + '<small>' + rows.length + '곳</small></div><ul>' + rows.map(function (s) {
-        return '<li class="row' + (s.n === state.twSel ? ' on' : '') + '" data-tn="' + s.n + '"><div class="tc"><b>' + Math.round(s.min) + '분</b><span>' + townDist(s.m) + '</span></div><button type="button" class="tn g' + g + '" data-pick="' + s.n + '" aria-label="' + s.n + '번 지도에서 보기">' + s.n + '</button><div class="cc"><h3>' + esc(s.name) + '</h3><p>' + esc(s.desc) + '</p><div class="lks">' + mapLink(s.local, s.q) + '</div></div></li>';
+      out += '<div class="sec">' + tierName(g, spec.ref) + '<small>' + rows.length + '곳</small></div><ul>' + rows.map(function (s) {
+        return '<li class="row' + (s.n === state.twSel ? ' on' : '') + '" data-tn="' + s.n + '"><div class="tc"><b>' + (s.approx ? '약 ' : '') + Math.round(s.min) + '분</b><span>' + (s.approx ? '약 ' : '') + townDist(s.m) + '</span></div><button type="button" class="tn g' + g + '" data-pick="' + s.n + '" aria-label="' + s.n + '번 지도에서 보기">' + s.n + '</button><div class="cc"><h3>' + esc(s.name) + '</h3><p>' + esc(s.desc) + '</p><div class="lks">' + mapLink(s.local, s.q) + '</div></div></li>';
       }).join('') + '</ul>';
     });
     return out + '</div>';
@@ -787,12 +803,20 @@
       ent.key = spec.key;
       ent.sel = state.twSel;
       ent.onSelect = function (n) { state.twSel = n; paintTownRows(); };
+      ent.onLocate = function () {
+        if (state.ref === 'here' && townEnt === ent) return;
+        state.ref = 'here';
+        state.twSel = null;
+        draw(true);
+      };
       ent.onState = function (e) {
         if (townEnt === e && e.host) e.host.classList.toggle('fail', e.failed || (!e.ok && e.waited));
       };
       setTimeout(function () { ent.waited = true; if (ent.onState) ent.onState(ent); }, 8000);
       townEnt = ent;
     }
+    townEnt.sel = state.twSel;
+    townEnt.update(spec);
     townEnt.host = host;
     host.appendChild(townEnt.el);
     host.classList.toggle('fail', townEnt.failed || (!townEnt.ok && !!townEnt.waited));
@@ -899,6 +923,15 @@
     if (fx) {
       var target = app.querySelector('.row[data-id="' + fx.dataset.row.replace(/"/g, '') + '"]');
       if (target) toRow(target);
+      return;
+    }
+    var trb = e.target.closest('[data-tr]');
+    if (trb) {
+      var want = trb.dataset.tr, TW2 = window.HoneymoonTown, cs = townData()[state.city];
+      if (want === 'here' && !(TW2 && cs && TW2.here(cs.box))) { if (townEnt) townEnt.locate(); return; }
+      state.ref = want;
+      state.twSel = null;
+      draw(true);
       return;
     }
     var tcb = e.target.closest('[data-tc]');
