@@ -138,7 +138,10 @@ body.lock{overflow:hidden}
 .sp-h{flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 16px;min-height:56px;border-bottom:1px solid var(--ink)}
 .sp-h h2{font-size:20px;font-weight:800;letter-spacing:-.01em}
 .sp-x{min-width:56px;min-height:48px;padding:0 12px;border:0;background:none;font-size:17px;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
-.sp-l{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+.sp-t{flex:none;display:flex;border-bottom:1px solid var(--line)}
+.sp-c{flex:1;min-width:0;min-height:48px;padding:0 4px;border:0;border-bottom:3px solid transparent;background:none;font-size:16px;font-weight:500;color:var(--mute);cursor:pointer}
+.sp-c.on{color:var(--ink);font-weight:800;border-bottom-color:var(--acc)}
+.sp-l{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
 .sp-g{font-size:15px;font-weight:700;color:var(--mute);margin-top:22px;padding-top:8px;border-top:1px solid var(--ink)}
 .sp-r{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
 .sp-s{flex:1;min-width:0;display:block;text-align:left;border:0;background:none;padding:11px 8px 11px 0;min-height:64px;cursor:pointer}

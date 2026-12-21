@@ -951,7 +951,7 @@
   var spEl, bigEl, lv = 0, playing = null, playTimer = 0;
 
   function phHTML() {
-    var out = '', tags = window.HONEYMOON_PHRASE_TAGS || [], t, i;
+    var out = '', chips = '', tags = window.HONEYMOON_PHRASE_TAGS || [], t, i;
     for (t = 0; t < tags.length; t++) {
       var rows = '';
       for (i = 0; i < PH.length; i++) {
@@ -959,9 +959,16 @@
         if ((p.tags || []).indexOf(tags[t]) < 0) continue;
         rows += '<div class="sp-r" data-i="' + i + '"><button type="button" class="sp-s" data-say="' + i + '"><span class="es">' + esc(p.es) + '</span><span class="sp-now">재생 중</span><span class="ko">' + esc(p.ko) + '</span><span class="mn">' + esc(p.meaning) + '</span></button><button type="button" class="sp-b" data-big="' + i + '" aria-label="크게 보기">크게</button></div>';
       }
-      if (rows) out += '<h3 class="sp-g">' + esc(tags[t]) + '</h3>' + rows;
+      if (rows) { out += '<h3 class="sp-g" data-t="' + t + '">' + esc(tags[t]) + '</h3>' + rows; chips += '<button type="button" class="sp-c" data-go="' + t + '">' + esc(tags[t]) + '</button>'; }
     }
-    return out;
+    return '<div class="sp-t">' + chips + '</div><div class="sp-l">' + out + '</div>';
+  }
+
+  function curChip() {
+    var l = spEl.querySelector('.sp-l'), gs = l.querySelectorAll('.sp-g'), on = 0;
+    Array.prototype.forEach.call(gs, function (g, k) { if (g.offsetTop - l.offsetTop <= l.scrollTop + 8) on = k; });
+    if (l.scrollTop + l.clientHeight >= l.scrollHeight - 2) on = gs.length - 1;
+    Array.prototype.forEach.call(spEl.querySelectorAll('.sp-c'), function (c, k) { c.classList.toggle('on', k === on); });
   }
 
   function mark(i) {
@@ -1018,6 +1025,7 @@
     history.pushState({ sp: 1 }, '');
     applyLv(1);
     spEl.querySelector('.sp-l').scrollTop = 0;
+    curChip();
     spEl.querySelector('.sp-x').focus();
   }
   function openBig(i) {
@@ -1040,7 +1048,7 @@
     spEl = document.createElement('div');
     spEl.id = 'sp';
     spEl.setAttribute('aria-hidden', 'true');
-    spEl.innerHTML = '<div class="sp-bg" data-close="1"></div><div class="sp-pn" role="dialog" aria-modal="true" aria-label="바로 쓰는 스페인어"><div class="sp-h"><h2>바로 쓰는 스페인어</h2><button type="button" class="sp-x" data-close="1">닫기</button></div><div class="sp-l">' + phHTML() + '</div></div>';
+    spEl.innerHTML = '<div class="sp-bg" data-close="1"></div><div class="sp-pn" role="dialog" aria-modal="true" aria-label="바로 쓰는 스페인어"><div class="sp-h"><h2>바로 쓰는 스페인어</h2><button type="button" class="sp-x" data-close="1">닫기</button></div>' + phHTML() + '</div>';
     bigEl = document.createElement('button');
     bigEl.type = 'button';
     bigEl.id = 'big';
@@ -1053,11 +1061,19 @@
     });
     spEl.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) { closeSp(); return; }
+      var c = e.target.closest('[data-go]');
+      if (c) {
+        var l = spEl.querySelector('.sp-l'), g = l.querySelector('.sp-g[data-t="' + c.dataset.go + '"]');
+        if (g) l.scrollTop = g.offsetTop - l.offsetTop;
+        curChip();
+        return;
+      }
       var b = e.target.closest('[data-big]');
       if (b) { openBig(+b.dataset.big); return; }
       var s = e.target.closest('[data-say]');
       if (s) say(+s.dataset.say);
     });
+    spEl.querySelector('.sp-l').addEventListener('scroll', curChip);
     bigEl.addEventListener('click', closeSp);
     window.addEventListener('popstate', function () {
       applyLv(history.state && history.state.sp ? history.state.sp : 0);
