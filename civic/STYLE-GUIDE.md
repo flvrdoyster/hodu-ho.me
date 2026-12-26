@@ -204,7 +204,7 @@
 ### 토스트·빈 상태·안내
 - `.toast`: 아래 가운데, `--ink` 바탕 `--bg` 글자, padding `8px 16px`, 8px, 14px.
 - `.empty`: padding `28px 0`, 제목 `b` 17px 700 `--ink`.
-- `.notice`: 왼쪽 3px `--muted`, 14px `--ink2`, padding `6px 12px`.
+- `.notice`: 왼쪽 3px `--muted`, 14px `--ink2`, padding `6px 12px`. 보기 모드에서 시트를 못 읽어 저장해 둔 기록을 보여 줄 때 본문 맨 위에 한 문장으로 쓴다.
 
 ### 데이터 탭
 - 패널 두 개뿐이다: 구글 시트 패널, 차량 정보 패널(`.formgrid`).

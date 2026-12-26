@@ -43,13 +43,17 @@
   const cache = API ? readCache() : null;
   let D = normalize(API ? (cache && cache.data) : window.CIVIC_DATA);
   const S = { tab: 'home', filter: 'all', shopf: 'all', q: '', editing: null, kmEdit: false, incIns: false, msg: '',
-    loading: !!API && !cache, fatal: '', login: false, busy: false, seedable: false };
+    loading: !!API && !cache, fatal: '', login: false, busy: false, seedable: false, stale: false, fallback: false };
   const SYNC = { rev: '', snap: {}, token: store.get(TOKEN_KEY) || '', status: '', sheetUrl: '', ready: false, blocked: false };
 
+  function fetchTimeout(url, ms) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+    return fetch(url, { signal: ac.signal }).finally(() => clearTimeout(t));
+  }
   async function call(action, body) {
     const res = body
       ? await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action }, body)) })
-      : await fetch(API + '?action=' + action);
+      : await fetchTimeout(API + '?action=' + action, 20000);
     return res.json();
   }
   function snapshot() {
@@ -68,6 +72,7 @@
       S.seedable = true;
       return false;
     }
+    S.fallback = false;
     const nd = normalize(raw);
     const changed = JSON.stringify(nd) !== JSON.stringify(D);
     D = nd; snapshot(); SYNC.ready = true;
@@ -381,7 +386,7 @@
       return true;
     }).sort(byDateDesc);
     if (!list.length) return `<div class="empty"><b>${D.records.length ? '조건에 맞는 기록이 없어요' : '아직 정비 기록이 없어요'}</b>${D.records.length ? '필터나 검색어를 바꿔 봐요.' : ed('정비 추가로 첫 기록을 남겨요.')}</div>`;
-    return list.map(r => `<details class="rec ${r.kind === 'estimate' ? 'est' : ''}"><summary><div class="main"><div class="ttl">${esc(r.title)}</div>
+    return list.map(r => `<details class="rec ${r.kind === 'estimate' ? 'est' : ''}" data-id="${esc(r.id)}"><summary><div class="main"><div class="ttl">${esc(r.title)}</div>
       <div class="meta"><span class="date">${esc(r.date)}</span> · ${esc(r.shop)} · <span class="num">${fmt(r.km)}km</span></div></div>
       <div class="end">${kindPill(r.kind)} ${shopPill(r.shopType)}${ed(`<div class="num">${won(r.amount)}</div>`)}</div></summary>
     <div class="rec-body">${recItems(r).length ? `<ul>${recItems(r).map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}${recNote(r) ? `<div class="hint">${esc(recNote(r))}</div>` : ''}
@@ -924,9 +929,14 @@
     },
   };
 
+  function staleHTML() {
+    if (EDIT || !S.stale) return '';
+    const c = S.fallback ? null : readCache(), d = c && new Date(c.t);
+    return `<p class="notice" role="status">시트를 불러오지 못해 ${d ? `${d.getMonth() + 1}월 ${d.getDate()}일에 불러온` : '예전'} 기록을 보여 줘요.</p>`;
+  }
   function bodyHTML() {
     if (EDIT && S.seedable) return seedHTML() + bodyContent();
-    return bodyContent();
+    return staleHTML() + bodyContent();
   }
   function bodyContent() {
     if (!D.records.length && !D.parts.length && !S.editing && S.tab !== 'data') {
@@ -946,6 +956,32 @@
     $('#view').innerHTML = bodyHTML();
     if (S.tab === 'stats' || S.tab === 'fuel') CH.forEach(x => bindTip($('#' + x.id), x.c));
   }
+
+  function rerender() {
+    const y = window.scrollY, a = document.activeElement;
+    const sel = a && a.id === 'q' ? [a.selectionStart, a.selectionEnd] : null;
+    const open = Array.from(document.querySelectorAll('details.rec[open]')).map(d => d.dataset.id);
+    render();
+    document.querySelectorAll('details.rec').forEach(d => { if (open.indexOf(d.dataset.id) >= 0) d.open = true; });
+    const q = sel && $('#q');
+    if (q) { q.focus({ preventScroll: true }); q.setSelectionRange(sel[0], sel[1]); }
+    window.scrollTo(0, y);
+  }
+  function setStale(v) {
+    if (S.stale === v) return false;
+    S.stale = v;
+    return true;
+  }
+  let refreshing = null, lastRefresh = 0;
+  function refresh() {
+    if (EDIT || WANT_EDIT || !API || S.loading || refreshing || Date.now() - lastRefresh < 2000) return;
+    lastRefresh = Date.now();
+    refreshing = loadRemote().then(changed => setStale(false) || changed, () => setStale(true))
+      .then(redraw => { if (redraw) rerender(); })
+      .finally(() => { refreshing = null; });
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+  window.addEventListener('pageshow', e => { if (e.persisted) refresh(); });
 
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
@@ -1001,12 +1037,16 @@
       return;
     }
     render();
+    lastRefresh = Date.now();
     try {
-      const changed = await loadRemote();
-      if (S.loading || changed) { S.loading = false; render(); }
+      refreshing = loadRemote();
+      const changed = await refreshing;
+      if (S.loading) { S.loading = false; render(); } else if (changed) rerender();
     } catch (e) {
-      if (S.loading) { S.loading = false; D = normalize(window.CIVIC_DATA); render(); }
-    }
+      if (S.loading) { S.loading = false; S.fallback = true; D = normalize(window.CIVIC_DATA); }
+      S.stale = true;
+      rerender();
+    } finally { refreshing = null; }
   }
 
   boot();
